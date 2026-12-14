@@ -3,22 +3,25 @@
 <title>NFL Pool</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b3d2e">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff}
-header{padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff;display:flex;flex-direction:column;height:100dvh}
+header{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
 h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
 button{background:#f5c542;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
 button.ghost{background:#14532d;color:#fff;border:1px solid #ffffff55}
 input,select{padding:9px;border-radius:8px;border:1px solid #ccc;font-size:16px}
-#wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 90px;touch-action:pan-x pan-y}
+#wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 8px calc(var(--barH,0px) + 16px);touch-action:pan-x pan-y}
 #zoomCtl button{padding:7px 10px}
 table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
-th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px}
+th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px;position:sticky;top:0;z-index:3;overflow:hidden}
 th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
-td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;box-shadow:-3px 0 4px #0002}
-th.team{position:sticky;right:0;box-shadow:-3px 0 4px #0002}
+td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0;z-index:2;max-width:120px;overflow:hidden;text-overflow:ellipsis;box-shadow:-3px 0 4px #0002}
+th.team{position:sticky;right:0;top:0;z-index:5;box-shadow:-3px 0 4px #0002}
+td.pts{position:sticky;left:0;z-index:2;box-shadow:3px 0 4px #0002}
+th.pts{position:sticky;left:0;top:0;z-index:5;box-shadow:3px 0 4px #0002}
 td.pts{font-weight:700;background:#fff8e1;max-width:56px}
-td.cell{cursor:pointer;font-weight:800;font-size:18px;user-select:none}
+td.cell{font-weight:800;font-size:18px;user-select:none}
+#wrap.admin-grid td.cell{cursor:pointer}
 .hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
 .hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
 .paid{color:#15803d}
@@ -37,8 +40,8 @@ tr.unpaid-row td.team{color:#7f1d1d}
 button.paidbtn{background:#16a34a;color:#fff}
 button.unpaidbtn{background:#dc2626;color:#fff}
 .roster-row button{padding:7px 10px;font-size:13px}
-#bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
-.swatch{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
+.swatch{width:38px;height:38px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
 .card{background:#fff;color:#111;border-radius:14px;padding:16px;margin:12px;max-width:520px}
 /* Panels are fixed sheets above the admin bar: capped height, internal
@@ -46,11 +49,12 @@ button.unpaidbtn{background:#dc2626;color:#fff}
 #panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barH,0px) + 10px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 20px));max-width:none;margin:0;max-height:calc(100dvh - var(--barH,0px) - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:20;box-shadow:0 12px 40px #000a;padding-top:0}
 .panel-head{position:sticky;top:0;background:#fff;z-index:2;display:flex;justify-content:flex-end;padding:10px 0 6px}
 #panel h3{margin-top:6px}
-#home{width:min(520px,calc(100vw - 24px));margin:12px auto}
+#home{width:min(520px,calc(100vw - 24px));margin:12px auto;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch}
 input{max-width:100%;min-width:0;flex:1 1 140px}
+input[type=checkbox]{flex:none;width:20px;height:20px;padding:0;vertical-align:-4px}
 #panel img{max-width:100%;height:auto}
 .hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:30;max-width:calc(100vw - 24px);text-align:center}
+#toast{pointer-events:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:30;max-width:calc(100vw - 24px);text-align:center}
 small{opacity:.8}
 .rolebox{border:2px solid #ccc;border-radius:12px;padding:12px;margin:10px 0}
 .rolebox.player{border-color:#15803d;background:#f0fdf4}
@@ -60,7 +64,7 @@ small{opacity:.8}
 /* Portrait fit: shrink game columns to the screen (floor 22px so X/O stay
    clearly readable); name column stays sticky on the right. Landscape untouched. */
 @media (orientation:portrait) and (max-width:700px){
-#wrap{padding:0 4px 90px}
+#wrap{padding:0 4px calc(var(--barH,0px) + 16px)}
 th,td{min-width:0;height:38px}
 th{height:78px;font-size:11px;padding:3px 0;letter-spacing:.2px}
 th.team,th.pts{height:auto}
@@ -79,8 +83,9 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button class="ghost" id="zoomPct" title="Reset zoom">100%</button>
 <button class="ghost" id="zoomIn" aria-label="Zoom in">+</button>
 <button class="ghost" id="zoomFit">Fit</button></span>
-<button class="ghost" id="shareBtn">Share / QR</button>
-<button class="ghost" id="adminBtn">Admin</button></header>
+<button class="ghost hidden" id="homeBtn">🏠 Pools</button>
+<button class="ghost hidden" id="shareBtn">Share / QR</button>
+<button class="ghost hidden" id="adminBtn">Admin</button></header>
 
 <div id="home" class="card hidden">
 <h2>Start a pool</h2>
@@ -94,7 +99,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button id="joinBtn">Join as player</button></div>
 <p><small>Player = watch live and put your own name on the card — your row pops up for everybody. Picks, points and highlights stay admin-only. It never makes you admin.</small></p>
 <hr><h3>👑 Join as admin</h3>
-<div class="row"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
+<div class="row"><input id="joinAdminPool" placeholder="Pool code" style="text-transform:uppercase"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
 <button id="joinAdminBtn" class="ghost">Claim admin</button></div>
 <p><small>Everyone gets the same link/QR. On opening, each person chooses player or admin — admin needs the pool's admin code. Logging in as admin makes the previous admin device a player.</small></p>
 </div>
@@ -132,7 +137,7 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
-let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false;
+let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
 // continue as player (watch-only) or log in as admin with the pool admin code
@@ -170,26 +175,45 @@ function init(){
 $('createBtn').onclick=async()=>{
   const adminCode=normAdminCode($('adminCodeIn').value);
   if(adminCode.length<4)return toast('Set an admin code (4+ characters)');
-  code=genCode(4);
+  code=null;
+  for(let i=0;i<8&&!code;i++){const cand=genCode(4);
+    const snap=await db.ref('nflPools/'+cand).once('value');
+    if(!snap.exists())code=cand;}
+  if(!code)return toast('Could not make a pool code — try again');
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
   rememberRole(code,'admin');joinIntent='admin';
   openPool(code); toast('Pool '+code+' created — you are admin');
 };
 $('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!c)return;rememberRole(c,'player');joinIntent='player';openPool(c);};
-$('joinAdminBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();
+$('joinAdminBtn').onclick=()=>{const c=($('joinAdminPool').value||$('joinCode').value).trim().toUpperCase();
   if(!c)return toast('Enter the pool code first');
   if(!normAdminCode($('joinAdminCode').value))return toast('Enter the admin code');
   joinIntent='admin-login';openPool(c);};
+function goHome(prefill){
+  if(poolRef){poolRef.off();poolRef=null;}
+  pool=null;code=null;isAdmin=false;rosterOpen=false;joinIntent='';
+  try{localStorage.removeItem('poolCode');}catch(e){}
+  history.replaceState(null,'',location.pathname);
+  $('wrap').classList.add('hidden');$('bar').classList.add('hidden');
+  $('zoomCtl').classList.add('hidden');$('myNameBtn').classList.add('hidden');
+  $('homeBtn').classList.add('hidden');$('shareBtn').classList.add('hidden');$('adminBtn').classList.add('hidden');
+  $('panel').classList.add('hidden');
+  $('title').textContent='🏈 NFL Pool';$('subtitle').textContent='';$('role').textContent='';
+  if(prefill){$('joinCode').value=prefill;$('joinAdminPool').value=prefill;}
+  $('home').classList.remove('hidden');syncBarH();
+}
+$('homeBtn').onclick=()=>goHome(code);
 function openPool(c){
+  if(poolRef){poolRef.off();poolRef=null;}
   code=c; localStorage.setItem('poolCode',c);
   history.replaceState(null,'','?pool='+c);
-  roleAsked=false;watcherSet=false;viewAsPlayer=false;
-  db.ref('nflPools/'+c).off();
-  db.ref('nflPools/'+c).on('value',s=>{
+  roleAsked=false;watcherSet=false;viewAsPlayer=false;rosterOpen=false;
+  poolRef=db.ref('nflPools/'+c);
+  poolRef.on('value',s=>{
     pool=s.val();
-    if(!pool||!pool.meta){toast('No pool with code '+c);$('home').classList.remove('hidden');return;}
+    if(!pool||!pool.meta){toast('No pool with code '+c);goHome(c);return;}
     if(!watcherSet){watcherSet=true;db.ref('nflPools/'+c+'/watchers/'+uid).set(true);}
     isAdmin=pool.meta.adminUid===uid;
     if(isAdmin)rememberRole(c,'admin');
@@ -234,9 +258,10 @@ async function loginAsAdmin(entered){
 // listener. Points/paid for player rows live in playerPts/$uid (admin-only
 // via the pool write rule); picks/highlights use cells keyed p_<uid>_<game>.
 function normName(s){return String(s||'').trim().replace(/\s+/g,' ');}
-function nameTaken(p,name,exceptUid){
+function nameTaken(p,name,exceptUid,exceptTeamId){
   const want=normName(name).toLowerCase();if(!want)return false;
-  for(const t of Object.values((p&&p.teams)||{}))if(normName(t.name).toLowerCase()===want)return true;
+  for(const [tid,t] of Object.entries((p&&p.teams)||{}))
+    if(tid!==exceptTeamId&&normName(t.name).toLowerCase()===want)return true;
   for(const [u,pl] of Object.entries((p&&p.players)||{}))
     if(u!==exceptUid&&normName(pl.name).toLowerCase()===want)return true;
   return false;
@@ -358,13 +383,15 @@ function askNewWeek(){
     }catch(e){$('nwGo').disabled=false;return toast('New week failed — try again');}
     $('panel').classList.add('hidden');
     toast('🆕 '+week+' — fresh card, everybody sees it live');
-    bump('New week: '+week+' — grid cleared');
+    bump('New week: '+week+' — grid cleared',true);
   };
 }
 $('newWeekBtn').onclick=askNewWeek;
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
   $('home').classList.add('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
+  $('homeBtn').classList.remove('hidden');$('shareBtn').classList.remove('hidden');$('adminBtn').classList.remove('hidden');
+  $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer);
   const effAdmin=isAdmin&&!viewAsPlayer;
   $('bar').classList.toggle('hidden',!effAdmin);
   syncBarH();
@@ -378,7 +405,7 @@ function render(){
   $('grid').style.setProperty('--cols',Math.max(1,games.length));
   // Admin teams first (sheet order), then self-entered players by join time.
   const rows=rosterEntries(pool);
-  let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
+  let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'" title="'+esc(g.name)+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
   for(const r of rows){
     h+='<tr class="'+(r.paid?'paid-row':'unpaid-row')+'"><td class="pts" data-pts="'+r.kind+':'+r.id+'">'+esc(r.points)+(r.paid?' <span class="paid">✓paid</span>':'')+'</td>';
     for(const[gid]of games){const c=cells[r.id+'_'+gid]||{};
@@ -399,10 +426,17 @@ function render(){
   document.querySelectorAll('[data-game]').forEach(el=>el.onclick=()=>editGame(el.dataset.game));
   document.querySelectorAll('[data-pts]').forEach(el=>el.onclick=()=>editRow(el.dataset.pts));
 }
-async function bump(msg){
-  await db.ref('nflPools/'+code+'/meta/updated').set(Date.now());
-  fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({pool:code,fromUid:uid,message:msg||'Pool updated'})}).catch(()=>{});
+let bumpTimer=null,bumpMsg=null;
+function bump(msg,immediate){
+  if(msg)bumpMsg=msg;
+  const send=()=>{bumpTimer=null;const m=bumpMsg;bumpMsg=null;
+    if(!code)return;
+    db.ref('nflPools/'+code+'/meta/updated').set(Date.now()).catch(()=>{});
+    if(m)fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({pool:code,fromUid:uid,message:m})}).catch(()=>{});};
+  if(immediate){if(bumpTimer)clearTimeout(bumpTimer);send();return;}
+  if(bumpTimer)clearTimeout(bumpTimer);
+  bumpTimer=setTimeout(send,3000);
 }
 async function updateCell(k,patch){
   await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
@@ -469,6 +503,8 @@ window.editRow=function(key){
   $('tsave').onclick=async()=>{
     const name=normName($('tn').value).slice(0,30);
     if(!name)return toast('Name can\'t be blank');
+    if(nameTaken(pool,name,isPlayer?puid:null,isPlayer?null:id))
+      return toast('“'+name+'” is already on the card');
     if(isPlayer){
       await db.ref('nflPools/'+code+'/players/'+puid+'/name').set(name);
       await db.ref('nflPools/'+code+'/playerPts/'+puid)
@@ -486,15 +522,21 @@ window.editRow=function(key){
     }
     $('panel').classList.add('hidden');bump((isPlayer?'Player':'Team')+' removed');};
 };
-window.editGame=function(gid){const g=pool.games[gid];
+window.editGame=function(gid){const g=pool&&pool.games&&pool.games[gid];if(!g)return;
   panel('<h3>Game</h3><div class="row"><input id="gn" value="'+esc(g.name)+'"></div>'+
   '<div class="row"><button id="gsave">Save</button><button class="ghost" id="gdel">Remove game</button></div>');
-  $('gsave').onclick=async()=>{await db.ref('nflPools/'+code+'/games/'+gid).update({name:$('gn').value});$('panel').classList.add('hidden');bump('Game updated');};
-  $('gdel').onclick=async()=>{await db.ref('nflPools/'+code+'/games/'+gid).remove();$('panel').classList.add('hidden');bump('Game removed');};
+  $('gsave').onclick=async()=>{const name=normName($('gn').value);if(!name)return toast('Game name can\'t be blank');
+    await db.ref('nflPools/'+code+'/games/'+gid).update({name});$('panel').classList.add('hidden');bump('Game updated');};
+  $('gdel').onclick=async()=>{if(Object.keys(pool.games||{}).length<=1)return toast('Keep at least 1 game');
+    await db.ref('nflPools/'+code+'/games/'+gid).remove();$('panel').classList.add('hidden');bump('Game removed');};
 };
-$('addTeam').onclick=async()=>{const id='t'+Date.now();await db.ref('nflPools/'+code+'/teams/'+id).set({name:'New team',points:'',paid:false,order:Object.keys(pool.teams).length});bump('Team added');};
-$('addGame').onclick=async()=>{const id='g'+Date.now();await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:Object.keys(pool.games).length});bump('Game added');};
-$('editMeta').onclick=()=>{panel('<h3>Pool setup</h3><div class="row"><input id="mw" value="'+esc(pool.meta.week)+'"><input id="mb" value="'+esc(pool.meta.buyin)+'"></div><div class="row"><button id="msave">Save</button></div>');
+$('addTeam').onclick=async()=>{if(!pool)return;const id='t'+Date.now();
+  const ord=Math.max(-1,...Object.values(pool.teams||{}).map(t=>t.order||0))+1;
+  await db.ref('nflPools/'+code+'/teams/'+id).set({name:'New team',points:'',paid:false,order:ord});bump('Team added');};
+$('addGame').onclick=async()=>{if(!pool)return;const id='g'+Date.now();
+  const ord=Math.max(-1,...Object.values(pool.games||{}).map(g=>g.order||0))+1;
+  await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:ord});bump('Game added');};
+$('editMeta').onclick=()=>{panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Buy-in <input id="mb" placeholder="$7" value="'+esc(pool.meta.buyin)+'"></label></div><div class="row"><button id="msave">Save</button></div>');
   $('msave').onclick=async()=>{await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:$('mb').value});$('panel').classList.add('hidden');bump('Pool setup updated');};};
 $('hlMode').onclick=()=>{
   const sw=$('swatches');
@@ -503,6 +545,7 @@ $('hlMode').onclick=()=>{
     sw.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{hlColor=b.dataset.c;sw.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('sel',x.dataset.c===hlColor));});
     $('modeLbl').textContent='Tap cell to highlight';$('hlMode').textContent='X/O mode';
   }else{hlColor=null;sw.classList.add('hidden');$('modeLbl').textContent='Tap cell: X → O → blank';$('hlMode').textContent='Highlight mode';}
+  syncBarH();
 };
 $('shareBtn').onclick=()=>{
   if(!code||!pool)return toast('Open a pool first');
@@ -513,7 +556,9 @@ $('shareBtn').onclick=()=>{
   '<span class="warn">Share the link/QR freely — keep the admin code private.</span></small></p>'+
   '<img alt="QR code for this pool" width="220" height="220" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url)+'">'+
   '<div class="row"><button id="copyBtn">Copy link</button>'+(navigator.share?'<button class="ghost" id="shareGo">Share…</button>':'')+'</div>');
-  $('copyBtn').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(url).then(()=>toast('Link copied'));
+  $('copyBtn').onclick=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(url).then(()=>toast('Link copied')).catch(()=>toast('Long-press the link above to copy'));
+    else toast('Long-press the link above to copy');};
   const sg=$('shareGo');if(sg)sg.onclick=()=>navigator.share({title:'NFL Pool '+code,text:'NFL Pool — open and continue as player, or log in as admin with the admin code.',url}).catch(()=>{});
 };
 $('adminBtn').onclick=()=>{
@@ -531,7 +576,7 @@ $('adminBtn').onclick=()=>{
       const v=normAdminCode($('newAdminCode').value);
       if(v.length<4)return toast('Admin code needs 4+ characters');
       await db.ref('nflPools/'+code+'/meta/passCode').set(v);
-      toast('Admin code saved: '+v);bump('Admin code changed');};
+      toast('Admin code saved: '+v);bump(null);};
     $('adminRoster').onclick=()=>showRoster();
     const anw=$('adminNewWeek');if(anw)anw.onclick=askNewWeek;
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
@@ -546,6 +591,7 @@ $('adminBtn').onclick=()=>{
 };
 function maybeAskNotify(){
   if(!('Notification'in window)||localStorage.getItem('poolNotifyAsked'))return;
+  if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
   panel('<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
   $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');};
   $('nYes').onclick=async()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');
