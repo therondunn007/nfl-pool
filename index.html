@@ -122,6 +122,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <p><small>Confirm when this week is ending (default: Tuesday 3:00 AM, after the Monday night game). The pool can't be deleted until that time passes — so nobody wipes the card mid-week. You can change it later in Week / $.</small></p>
 <div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
 <p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
+<p><small>🔕 Push notifications start <b>off</b> while you set the card up — turn them on in <b>Admin</b> when it's ready, so nobody gets buzzed during setup.</small></p>
 <div class="row"><button id="createBtn">Create pool (you're admin)</button></div>
 <hr><h3>👀 Join as player</h3>
 <div class="row"><input id="joinCode" placeholder="Pool code" style="text-transform:uppercase">
@@ -173,6 +174,11 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
+/* Push start toggle (Theron): admin turns notifications on only when the
+   card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
+   false = off; true or missing (pools from before this) = on, so existing
+   pools keep their current behavior. New pools and New Week start OFF. */
+function notifyOn(p){return !(p&&p.meta&&p.meta.notifyEnabled===false);}
 let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null,poolWasOpen=false;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
@@ -240,9 +246,9 @@ $('createBtn').onclick=async()=>{
   if(!code)return toast('Could not make a pool code — try again');
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',description:normName($('descIn').value).slice(0,120),weekEndsAt,adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',description:normName($('descIn').value).slice(0,120),weekEndsAt,notifyEnabled:false,adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
   rememberRole(code,'admin');joinIntent='admin';
-  openPool(code); toast('Pool '+code+' created — you are admin');
+  openPool(code); toast('Pool '+code+' created — push is off until you turn it on in Admin');
 };
 $('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!c)return;rememberRole(c,'player');joinIntent='player';openPool(c);};
 $('joinAdminBtn').onclick=()=>{const c=($('joinAdminPool').value||$('joinCode').value).trim().toUpperCase();
@@ -465,9 +471,9 @@ async function doDeletePool(c){
   // Best-effort with a timeout — push env may not be set yet.
   try{
     await Promise.race([
-      fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+      notifyOn(p)?fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({pool:c,fromUid:uid,
-          message:'Pool '+c+' was deleted by the admin'})}),
+          message:'Pool '+c+' was deleted by the admin'})}):Promise.resolve(),
       new Promise(r=>setTimeout(r,4000))]);
   }catch(e){}
   // A pending bump would resurrect a stub pool at meta/updated — cancel it.
@@ -576,8 +582,9 @@ async function saveMyName(raw){
   }catch(e){toast('Could not add your name — try again');return false;}
   try{localStorage.setItem('poolPlayerName:'+code,name);}catch(e){}
   toast('✏️ '+name+' is on the card — everybody sees it live');
-  // Let closed phones know too (server verifies the player row exists).
-  fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+  // Let closed phones know too (server verifies the player row exists) —
+  // unless the admin hasn't started notifications yet.
+  if(notifyOn(pool))fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({pool:code,fromUid:uid,type:'player-joined'})}).catch(()=>{});
   return true;
 }
@@ -628,7 +635,8 @@ function bumpWeekLabel(s){
 }
 function newWeekUpdates(p,newWeek,resetPaid,resetPoints,now,newWeekEndsAt){
   const u={'cells':null,'meta/week':newWeek,'meta/updated':now,
-    'meta/weekEndsAt':newWeekEndsAt||null,'meta/finishedWeek':null};
+    'meta/weekEndsAt':newWeekEndsAt||null,'meta/finishedWeek':null,
+    'meta/notifyEnabled':false};
   for(const tid of Object.keys((p&&p.teams)||{})){
     if(resetPoints)u['teams/'+tid+'/points']='';
     if(resetPaid)u['teams/'+tid+'/paid']=false;
@@ -667,7 +675,8 @@ function askNewWeek(){
   '<p><small>Rolled +7 days from the old end date — change it if this week ends at a different time.</small></p>'+
   '<div class="row"><button id="nwGo">🆕 Clear card &amp; start '+esc(bumpWeekLabel(curWeek))+'</button>'+
   '<button class="ghost" id="nwCancel">Cancel</button></div>'+
-  '<p><small>This can\'t be undone. Everybody watching sees the fresh card live, and closed phones get a notification.</small></p>');
+  '<p><small>🔕 Push notifications turn <b>off</b> for the new week while you set the card up — turn them back on in <b>Admin</b> when it\'s ready.</small></p>'+
+  '<p><small>This can\'t be undone. Everybody watching sees the fresh card live.</small></p>');
   $('nwCancel').onclick=()=>$('panel').classList.add('hidden');
   $('nwWeek').oninput=()=>{$('nwGo').textContent='🆕 Clear card & start '+($('nwWeek').value.trim()||'new week');};
   $('nwGo').onclick=async()=>{
@@ -683,8 +692,9 @@ function askNewWeek(){
         newWeekUpdates(pool,week,$('nwPaid').checked,$('nwPoints').checked,Date.now(),newWeekEndsAt));
     }catch(e){$('nwGo').disabled=false;return toast('New week failed — try again');}
     $('panel').classList.add('hidden');
-    toast('🆕 '+week+' — fresh card, everybody sees it live');
-    bump('New week: '+week+' — grid cleared',true);
+    if(pool&&pool.meta)pool.meta.notifyEnabled=false;
+    toast('🆕 '+week+' — fresh card live, push off until you turn it on in Admin');
+    bump(null,true);
   };
 }
 $('newWeekBtn').onclick=askNewWeek;
@@ -698,6 +708,7 @@ function render(){
   syncBarH();
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
   $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live'+
+    (isAdmin&&!notifyOn(pool)?' · 🔕 push off':'')+
     (pool.meta.weekEndsAt
       ?(weekEnded(pool)?' · 🏁 week ended '+fmtWeekEnd(pool.meta.weekEndsAt)
         :' · week ends '+fmtWeekEnd(pool.meta.weekEndsAt))
@@ -737,7 +748,7 @@ function bump(msg,immediate){
   const send=()=>{bumpTimer=null;const m=bumpMsg;bumpMsg=null;
     if(!code)return;
     db.ref('nflPools/'+code+'/meta/updated').set(Date.now()).catch(()=>{});
-    if(m)fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+    if(m&&notifyOn(pool))fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({pool:code,fromUid:uid,message:m})}).catch(()=>{});};
   if(immediate){if(bumpTimer)clearTimeout(bumpTimer);send();return;}
   if(bumpTimer)clearTimeout(bumpTimer);
@@ -892,6 +903,13 @@ $('adminBtn').onclick=()=>{
     '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
     '<div class="row"><input id="adminDesc" maxlength="120" placeholder="Description on pools list" value="'+esc(pool.meta.description||'')+'"><button id="saveDesc">Save description</button></div>'+
     '<p><small>Shown on the pools list before anyone joins. Blank = auto-summary.</small></p>'+
+    '<hr><h3>🔔 Push notifications</h3>'+
+    (notifyOn(pool)
+      ?'<p><b>On.</b> Closed phones get buzzed when you change the card.</p>'
+      :'<p><b>Off.</b> Nobody gets push while you set the card up. Turn it on when the card is ready — that sends one \'card is ready\' notification.</p>')+
+    '<div class="row"><button id="notifyToggle" style="flex:1;min-width:0"'+(viewAsPlayer?' disabled':'')+'>'+
+    (notifyOn(pool)?'🔕 Turn push notifications off':'🔔 Push notifications: Off — turn on when card is ready')+
+    '</button></div>'+
     '<div class="row"><button id="adminRoster">👥 Who\'s in / Paid</button>'+
     (viewAsPlayer?'':'<button id="adminNewWeek">🆕 New Week</button>')+'</div>'+
     '<div class="row"><button class="ghost" id="dropPlayer">'+(viewAsPlayer?'👑 Back to admin controls':'👀 Drop to player view')+'</button></div>'+
@@ -924,6 +942,16 @@ $('adminBtn').onclick=()=>{
     $('saveDesc').onclick=async()=>{
       await db.ref('nflPools/'+code+'/meta/description').set(normName($('adminDesc').value).slice(0,120));
       toast('Description saved');bump(null);};
+    $('notifyToggle').onclick=async()=>{
+      if(viewAsPlayer)return toast('Admin only — back to admin controls first');
+      const turnOn=!notifyOn(pool);
+      try{await db.ref('nflPools/'+code+'/meta/notifyEnabled').set(turnOn);}
+      catch(e){return toast('Could not change notifications — try again');}
+      if(pool&&pool.meta)pool.meta.notifyEnabled=turnOn;
+      $('panel').classList.add('hidden');render();
+      if(turnOn){toast('🔔 Push notifications on — everybody gets the card-is-ready buzz');
+        bump('Card is ready — '+(pool.meta.week||'new card'),true);}
+      else toast('🔕 Push notifications off — setup edits stay quiet');};
     $('adminRoster').onclick=()=>showRoster();
     const anw=$('adminNewWeek');if(anw)anw.onclick=askNewWeek;
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
