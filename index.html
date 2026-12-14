@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NFL Pool</title><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3d2e">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff}
+header{padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
+button{background:#f5c542;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
+button.ghost{background:#14532d;color:#fff;border:1px solid #ffffff55}
+input,select{padding:9px;border-radius:8px;border:1px solid #ccc;font-size:16px}
+#wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 90px}
+table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
+th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
+th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px}
+th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
+td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0}
+td.pts{font-weight:700;background:#fff8e1}
+td.cell{cursor:pointer;font-weight:800;font-size:18px;user-select:none}
+.hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
+.hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
+.paid{color:#15803d}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
+.swatch{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
+.swatch.sel{outline:3px solid #f5c542}
+.card{background:#fff;color:#111;border-radius:14px;padding:16px;margin:12px;max-width:520px}
+.hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:9}
+small{opacity:.8}
+</style></head><body>
+<header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
+<span style="flex:1"></span><span id="role" class="sub"></span>
+<button class="ghost" id="shareBtn">Share / QR</button>
+<button class="ghost" id="adminBtn">Admin</button></header>
+
+<div id="home" class="card hidden">
+<h2>Start a pool</h2>
+<div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
+<input id="buyIn" placeholder="Buy-in (e.g. $7)" value="$7"></div>
+<div class="row"><button id="createBtn">Create pool (you're admin)</button></div>
+<hr><h3>Join a pool</h3>
+<div class="row"><input id="joinCode" placeholder="Pool code" style="text-transform:uppercase">
+<button id="joinBtn">Join</button></div>
+<p><small>Everyone with the link/code watches live. Only the admin edits.</small></p>
+</div>
+
+<div id="wrap" class="hidden"><table id="grid"></table></div>
+
+<div id="bar" class="hidden">
+<span id="modeLbl" style="font-size:13px">Tap cell: X → O → blank</span>
+<button class="ghost" id="hlMode">Highlight mode</button>
+<span id="swatches" class="hidden"></span>
+<button class="ghost" id="addTeam">+ Team</button>
+<button class="ghost" id="addGame">+ Game</button>
+<button class="ghost" id="editMeta">Week / $</button>
+</div>
+
+<div id="panel" class="card hidden"></div>
+<div id="toast" class="hidden"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+const FIREBASE_CONFIG={
+  apiKey:'AIzaSyDC0o2Q11GSJKxylTsyDQMBDDZRx0iVi1g',
+  authDomain:'spades-multiplayer-65d6c.firebaseapp.com',
+  databaseURL:'https://spades-multiplayer-65d6c-default-rtdb.firebaseio.com',
+  projectId:'spades-multiplayer-65d6c',
+  storageBucket:'spades-multiplayer-65d6c.firebasestorage.app',
+  messagingSenderId:'402065821930',
+  appId:'1:402065821930:web:0f5e76ba3c3ee9bc824793'
+};
+const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
+firebase.initializeApp(FIREBASE_CONFIG);
+const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
+const $=id=>document.getElementById(id);
+const COLORS=['pink','purple','yellow','green','red','blue'];
+const DEFAULT_GAMES=['MIN-NE','TB-BAL','NO-CAR','ATL-CLE','TEN-DET','CHI-MIA','DEN-NYJ','IND-PHI','HOU-WAS','KC-CIN','LAC-LVR','NYG-SEA','LAR-SF','BUF-GB','PIT-JAX mon'];
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;init();});
+function init(){
+  const q=new URLSearchParams(location.search); code=(q.get('pool')||localStorage.getItem('poolCode')||'').toUpperCase();
+  if(code) openPool(code); else $('home').classList.remove('hidden');
+  maybeAskNotify();
+}
+$('createBtn').onclick=async()=>{
+  code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+  const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
+  const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
+  await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});
+  openPool(code); toast('Pool '+code+' created — you are admin');
+};
+$('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c)openPool(c);};
+function openPool(c){
+  code=c; localStorage.setItem('poolCode',c);
+  history.replaceState(null,'','?pool='+c);
+  db.ref('nflPools/'+c+'/watchers/'+uid).set(true);
+  db.ref('nflPools/'+c).on('value',s=>{
+    pool=s.val();
+    if(!pool){toast('No pool with code '+c);$('home').classList.remove('hidden');return;}
+    isAdmin=pool.meta&&pool.meta.adminUid===uid;
+    render();
+  });
+}
+function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
+function render(){
+  $('home').classList.add('hidden');$('wrap').classList.remove('hidden');
+  $('bar').classList.toggle('hidden',!isAdmin);
+  $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
+  $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live';
+  $('role').textContent=isAdmin?'👑 Admin':'👀 Watching live';
+  const games=sorted(pool.games),teams=sorted(pool.teams),cells=pool.cells||{};
+  let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
+  for(const[tid,t]of teams){
+    h+='<tr><td class="pts" data-pts="'+tid+'">'+esc(t.points)+(t.paid?' <span class="paid">✓paid</span>':'')+'</td>';
+    for(const[gid]of games){const c=cells[tid+'_'+gid]||{};
+      h+='<td class="cell '+(c.hl?'hl-'+c.hl:'')+'" data-cell="'+tid+'_'+gid+'">'+esc(c.mark||'')+'</td>';}
+    h+='<td class="team" data-team="'+tid+'">'+esc(t.name)+'</td></tr>';
+  }
+  $('grid').innerHTML=h;
+  if(!isAdmin)return;
+  document.querySelectorAll('[data-cell]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.cell,cur=(pool.cells||{})[k]||{};
+    if(hlColor!==null){updateCell(k,{hl:cur.hl===hlColor?'':hlColor});}
+    else{const next=cur.mark==='X'?'O':cur.mark==='O'?'':'X';updateCell(k,{mark:next});}
+  });
+  document.querySelectorAll('[data-team]').forEach(el=>el.onclick=()=>editTeam(el.dataset.team));
+  document.querySelectorAll('[data-game]').forEach(el=>el.onclick=()=>editGame(el.dataset.game));
+  document.querySelectorAll('[data-pts]').forEach(el=>el.onclick=()=>editTeam(el.dataset.pts));
+}
+async function bump(msg){
+  await db.ref('nflPools/'+code+'/meta/updated').set(Date.now());
+  fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({pool:code,fromUid:uid,message:msg||'Pool updated'})}).catch(()=>{});
+}
+async function updateCell(k,patch){
+  await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
+}
+function panel(html){const p=$('panel');p.innerHTML=html+'<div class="row"><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Close</button></div>';p.classList.remove('hidden');p.scrollIntoView({behavior:'smooth'});}
+window.editTeam=function(tid){const t=pool.teams[tid];
+  panel('<h3>Team</h3><div class="row"><input id="tn" value="'+esc(t.name)+'"></div>'+
+  '<div class="row"><input id="tp" placeholder="Points" value="'+esc(t.points)+'" inputmode="numeric">'+
+  '<label><input type="checkbox" id="tpaid" '+(t.paid?'checked':'')+'> Paid</label></div>'+
+  '<div class="row"><button id="tsave">Save</button><button class="ghost" id="tdel">Remove team</button></div>');
+  $('tsave').onclick=async()=>{await db.ref('nflPools/'+code+'/teams/'+tid).update({name:$('tn').value,points:$('tp').value,paid:$('tpaid').checked});$('panel').classList.add('hidden');bump('Team updated');};
+  $('tdel').onclick=async()=>{if(Object.keys(pool.teams).length<=2)return toast('Keep at least 2 teams');await db.ref('nflPools/'+code+'/teams/'+tid).remove();$('panel').classList.add('hidden');bump('Team removed');};
+};
+window.editGame=function(gid){const g=pool.games[gid];
+  panel('<h3>Game</h3><div class="row"><input id="gn" value="'+esc(g.name)+'"></div>'+
+  '<div class="row"><button id="gsave">Save</button><button class="ghost" id="gdel">Remove game</button></div>');
+  $('gsave').onclick=async()=>{await db.ref('nflPools/'+code+'/games/'+gid).update({name:$('gn').value});$('panel').classList.add('hidden');bump('Game updated');};
+  $('gdel').onclick=async()=>{await db.ref('nflPools/'+code+'/games/'+gid).remove();$('panel').classList.add('hidden');bump('Game removed');};
+};
+$('addTeam').onclick=async()=>{const id='t'+Date.now();await db.ref('nflPools/'+code+'/teams/'+id).set({name:'New team',points:'',paid:false,order:Object.keys(pool.teams).length});bump('Team added');};
+$('addGame').onclick=async()=>{const id='g'+Date.now();await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:Object.keys(pool.games).length});bump('Game added');};
+$('editMeta').onclick=()=>{panel('<h3>Pool setup</h3><div class="row"><input id="mw" value="'+esc(pool.meta.week)+'"><input id="mb" value="'+esc(pool.meta.buyin)+'"></div><div class="row"><button id="msave">Save</button></div>');
+  $('msave').onclick=async()=>{await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:$('mb').value});$('panel').classList.add('hidden');bump('Pool setup updated');};};
+$('hlMode').onclick=()=>{
+  const sw=$('swatches');
+  if(hlColor===null){hlColor='pink';sw.classList.remove('hidden');
+    sw.innerHTML=COLORS.map(c=>'<button class="swatch hl-'+c+(c===hlColor?' sel':'')+'" data-c="'+c+'" aria-label="'+c+'"></button>').join('');
+    sw.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{hlColor=b.dataset.c;sw.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('sel',x.dataset.c===hlColor));});
+    $('modeLbl').textContent='Tap cell to highlight';$('hlMode').textContent='X/O mode';
+  }else{hlColor=null;sw.classList.add('hidden');$('modeLbl').textContent='Tap cell: X → O → blank';$('hlMode').textContent='Highlight mode';}
+};
+$('shareBtn').onclick=()=>{
+  const url=location.origin+location.pathname+(code?'?pool='+code:'');
+  panel('<h3>Share this pool</h3><p>Code: <b>'+esc(code||'—')+'</b></p><p style="word-break:break-all">'+esc(url)+'</p>'+
+  '<img alt="QR code" width="220" height="220" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url)+'">'+
+  '<div class="row"><button id="copyBtn">Copy link</button></div>');
+  $('copyBtn').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(url).then(()=>toast('Link copied'));
+};
+$('adminBtn').onclick=()=>{
+  if(!code)return toast('Open a pool first');
+  if(isAdmin){
+    const pass=Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+    db.ref('nflPools/'+code+'/meta/passCode').set(pass);
+    panel('<h3>👑 You are admin</h3><p>To hand admin to another player, give them this code:</p><h2>'+pass+'</h2><p><small>They tap Admin on their phone and enter it. You become a watcher.</small></p>');
+  }else{
+    panel('<h3>Become admin</h3><div class="row"><input id="passIn" placeholder="Admin pass code" style="text-transform:uppercase"><button id="passGo">Take admin</button></div>');
+    $('passGo').onclick=async()=>{
+      const want=($('passIn').value||'').trim().toUpperCase();
+      if(want&&pool.meta.passCode&&want===pool.meta.passCode){
+        await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,passCode:'',claimCode:want});
+        $('panel').classList.add('hidden');toast('You are admin now');bump('Admin changed');
+      }else toast('Wrong code');
+    };
+  }
+};
+function maybeAskNotify(){
+  if(!('Notification'in window)||localStorage.getItem('poolNotifyAsked'))return;
+  panel('<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
+  $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');};
+  $('nYes').onclick=async()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');
+    try{const perm=await Notification.requestPermission();if(perm!=='granted')return;
+      const reg=await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      const tok=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});
+      if(tok)await db.ref('pushTokens/'+uid).set(tok);
+    }catch(e){}};
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>
