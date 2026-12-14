@@ -24,6 +24,10 @@ module.exports = async (req, res) => {
       && typeof data.players[fromUid].name === 'string' && data.players[fromUid].name;
     if (!isAdmin && !joined)
       return res.status(403).json({ error: 'only admin notifies' });
+    // Admin push start toggle: meta.notifyEnabled === false means the card
+    // is still being set up — send nothing. Missing (older pools) = on.
+    if (data.meta && data.meta.notifyEnabled === false)
+      return res.status(200).json({ sent: 0, reason: 'notifications off' });
     const bodyText = joined && !isAdmin
       ? String(data.players[fromUid].name).slice(0, 30) + ' put their name on the card'
       : String(message || 'Pool updated').slice(0, 80);
