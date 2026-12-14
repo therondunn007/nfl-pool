@@ -28,6 +28,13 @@ td.cell{font-weight:800;font-size:18px;user-select:none}
 .hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
 .hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
 .paid{color:#15803d}
+#cardLegend{flex:none;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;padding:0 12px 8px;font-size:12.5px;line-height:1.3}
+#cardLegend .legend-title{font-weight:700;opacity:.85}
+#cardLegend .legend-item{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+#cardLegend .legend-swatch{width:14px;height:14px;flex:none;border:1px solid #ffffff88;border-radius:3px}
+#cardLegend .legend-paid{background:#bbf7d0}
+#cardLegend .legend-unpaid{background:#fecaca}
+#cardLegend .legend-loss{background:#fde047}
 tr.paid-row td{background:#dcfce7}
 tr.unpaid-row td{background:#fee2e2}
 tr.paid-row td.team,tr.paid-row td.pts{background:#bbf7d0}
@@ -124,6 +131,13 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <div class="row"><input id="joinAdminPool" placeholder="Pool code" style="text-transform:uppercase"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
 <button id="joinAdminBtn" class="ghost">Claim admin</button></div>
 <p><small>Everyone gets the same link/QR. On opening, each person chooses player or admin — admin needs the pool's admin code. Logging in as admin makes the previous admin device a player.</small></p>
+</div>
+
+<div id="cardLegend" class="hidden" aria-label="Card legend: green means paid, red means unpaid, yellow means losses">
+<span class="legend-title">Legend:</span>
+<span class="legend-item"><span class="legend-swatch legend-paid" aria-hidden="true"></span>Paid</span>
+<span class="legend-item"><span class="legend-swatch legend-unpaid" aria-hidden="true"></span>Unpaid</span>
+<span class="legend-item"><span class="legend-swatch legend-loss" aria-hidden="true"></span>Losses</span>
 </div>
 
 <div id="wrap" class="hidden"><table id="grid"></table></div>
@@ -349,7 +363,7 @@ function goHome(prefill){
   pool=null;code=null;isAdmin=false;rosterOpen=false;joinIntent='';
   try{localStorage.removeItem('poolCode');}catch(e){}
   history.replaceState(null,'',location.pathname);
-  $('wrap').classList.add('hidden');$('bar').classList.add('hidden');
+  $('wrap').classList.add('hidden');$('cardLegend').classList.add('hidden');$('bar').classList.add('hidden');
   $('zoomCtl').classList.add('hidden');$('myNameBtn').classList.add('hidden');
   $('homeBtn').classList.add('hidden');$('shareBtn').classList.add('hidden');$('adminBtn').classList.add('hidden');
   $('panel').classList.add('hidden');
@@ -676,7 +690,7 @@ function askNewWeek(){
 $('newWeekBtn').onclick=askNewWeek;
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
-  $('home').classList.add('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
+  $('home').classList.add('hidden');$('cardLegend').classList.remove('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   $('homeBtn').classList.remove('hidden');$('shareBtn').classList.remove('hidden');$('adminBtn').classList.remove('hidden');
   $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer);
   const effAdmin=isAdmin&&!viewAsPlayer;
@@ -748,7 +762,7 @@ function rosterHtml(){
   '<p><b>'+sum.total+'</b> on the card · <span style="color:#15803d"><b>'+sum.paid+' paid</b></span> · '+
   '<span style="color:#dc2626"><b>'+sum.unpaid+' not paid</b></span>'+
   (amt!==null?' · collected <b>$'+(amt*sum.paid).toFixed(amt%1?2:0)+'</b> of $'+(amt*sum.total).toFixed(amt%1?2:0):'')+
-  '</p><p><small>Green = paid, red = not paid — on the grid too, for everybody. Tap a button to flip it. '+
+  '</p><p><small>Green = paid, red = unpaid, yellow highlight = losses — on the grid too, for everybody. Tap a button to flip it. '+
   watching+' device'+(watching===1?'':'s')+' watching.</small></p>';
   for(const e of entries){
     const when=e.joined?new Date(e.joined).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -848,7 +862,7 @@ $('editMeta').onclick=()=>{const origEnd=pool.meta.weekEndsAt||null;
 $('hlMode').onclick=()=>{
   const sw=$('swatches');
   if(hlColor===null){hlColor='pink';sw.classList.remove('hidden');
-    sw.innerHTML=COLORS.map(c=>'<button class="swatch hl-'+c+(c===hlColor?' sel':'')+'" data-c="'+c+'" aria-label="'+c+'"></button>').join('');
+    sw.innerHTML=COLORS.map(c=>'<button class="swatch hl-'+c+(c===hlColor?' sel':'')+'" data-c="'+c+'" aria-label="'+c+(c==='yellow'?' highlight — losses':'')+'" title="'+c+(c==='yellow'?' — losses':'')+'"></button>').join('');
     sw.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{hlColor=b.dataset.c;sw.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('sel',x.dataset.c===hlColor));});
     $('modeLbl').textContent='Tap cell to highlight';$('hlMode').textContent='X/O mode';
   }else{hlColor=null;sw.classList.add('hidden');$('modeLbl').textContent='Tap cell: X → O → blank';$('hlMode').textContent='Highlight mode';}
