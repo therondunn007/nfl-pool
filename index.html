@@ -41,8 +41,16 @@ button.unpaidbtn{background:#dc2626;color:#fff}
 .swatch{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
 .card{background:#fff;color:#111;border-radius:14px;padding:16px;margin:12px;max-width:520px}
+/* Panels are fixed sheets above the admin bar: capped height, internal
+   scroll, sticky close — never clipped by or burying the bottom controls. */
+#panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barH,0px) + 10px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 20px));max-width:none;margin:0;max-height:calc(100dvh - var(--barH,0px) - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:20;box-shadow:0 12px 40px #000a;padding-top:0}
+.panel-head{position:sticky;top:0;background:#fff;z-index:2;display:flex;justify-content:flex-end;padding:10px 0 6px}
+#panel h3{margin-top:6px}
+#home{width:min(520px,calc(100vw - 24px));margin:12px auto}
+input{max-width:100%;min-width:0;flex:1 1 140px}
+#panel img{max-width:100%;height:auto}
 .hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:9}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:30;max-width:calc(100vw - 24px);text-align:center}
 small{opacity:.8}
 .rolebox{border:2px solid #ccc;border-radius:12px;padding:12px;margin:10px 0}
 .rolebox.player{border-color:#15803d;background:#f0fdf4}
@@ -359,6 +367,7 @@ function render(){
   $('home').classList.add('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   const effAdmin=isAdmin&&!viewAsPlayer;
   $('bar').classList.toggle('hidden',!effAdmin);
+  syncBarH();
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
   $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live';
   $('role').textContent=isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
@@ -398,9 +407,14 @@ async function bump(msg){
 async function updateCell(k,patch){
   await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
 }
-function panel(html,scroll){const p=$('panel');p.innerHTML=html+'<div class="row"><button class="ghost" id="panelClose">Close</button></div>';p.classList.remove('hidden');
-  $('panelClose').onclick=()=>{rosterOpen=false;p.classList.add('hidden');};
-  if(scroll!==false)p.scrollIntoView({behavior:'smooth'});}
+function syncBarH(){const b=$('bar');document.documentElement.style.setProperty('--barH',(b.classList.contains('hidden')?0:b.offsetHeight)+'px');}
+addEventListener('resize',syncBarH);
+function panel(html,scroll){const p=$('panel');const keep=scroll===false?p.scrollTop:0;syncBarH();
+  p.innerHTML='<div class="panel-head"><button class="ghost" id="panelCloseTop" aria-label="Close panel">✕ Close</button></div>'+html+'<div class="row"><button class="ghost" id="panelClose">Close</button></div>';
+  p.classList.remove('hidden');syncBarH();
+  const close=()=>{rosterOpen=false;p.classList.add('hidden');};
+  $('panelClose').onclick=close;$('panelCloseTop').onclick=close;
+  p.scrollTop=keep;}
 function rosterHtml(){
   const entries=rosterEntries(pool),sum=paidSummary(entries);
   const amt=buyinAmount(pool.meta.buyin);
