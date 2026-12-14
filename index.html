@@ -9,7 +9,8 @@ h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
 button{background:#f5c542;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
 button.ghost{background:#14532d;color:#fff;border:1px solid #ffffff55}
 input,select{padding:9px;border-radius:8px;border:1px solid #ccc;font-size:16px}
-#wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 90px}
+#wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 90px;touch-action:pan-x pan-y}
+#zoomCtl button{padding:7px 10px}
 table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
 th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px}
@@ -65,6 +66,11 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
 <span style="flex:1"></span><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
+<span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
+<button class="ghost" id="zoomOut" aria-label="Zoom out">−</button>
+<button class="ghost" id="zoomPct" title="Reset zoom">100%</button>
+<button class="ghost" id="zoomIn" aria-label="Zoom in">+</button>
+<button class="ghost" id="zoomFit">Fit</button></span>
 <button class="ghost" id="shareBtn">Share / QR</button>
 <button class="ghost" id="adminBtn">Admin</button></header>
 
@@ -350,7 +356,7 @@ function askNewWeek(){
 $('newWeekBtn').onclick=askNewWeek;
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
-  $('home').classList.add('hidden');$('wrap').classList.remove('hidden');
+  $('home').classList.add('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   const effAdmin=isAdmin&&!viewAsPlayer;
   $('bar').classList.toggle('hidden',!effAdmin);
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
@@ -535,5 +541,50 @@ function maybeAskNotify(){
       if(tok)await db.ref('pushTokens/'+uid).set(tok);
     }catch(e){}};
 }
+/* Card zoom: pinch or −/+ buttons, Fit = whole card width, % tap = reset.
+   CSS zoom scales layout so sticky name column + cell taps keep working.
+   Pinch suppresses the click that follows, so admin editing is untouched. */
+let cardZoom=Math.min(2.5,Math.max(.35,parseFloat(localStorage.getItem('poolZoom'))||1));
+let pinchSuppressUntil=0;
+function applyZoom(z){
+  cardZoom=Math.min(2.5,Math.max(.35,z));
+  $('grid').style.zoom=cardZoom;
+  $('zoomPct').textContent=Math.round(cardZoom*100)+'%';
+  try{localStorage.setItem('poolZoom',cardZoom);}catch(e){}
+}
+applyZoom(cardZoom);
+$('zoomIn').onclick=()=>applyZoom(cardZoom*1.2);
+$('zoomOut').onclick=()=>applyZoom(cardZoom/1.2);
+$('zoomPct').onclick=()=>applyZoom(1);
+$('zoomFit').onclick=()=>{
+  const wrap=$('wrap'),grid=$('grid'),prev=cardZoom;
+  grid.style.zoom=1;
+  const avail=wrap.clientWidth-8,w=grid.offsetWidth;
+  applyZoom(w>0?Math.min(1.5,avail/w):prev);
+  wrap.scrollLeft=0;toast('Fit to screen — pinch or + to zoom in');
+};
+(function(){
+  const wrap=$('wrap'),pts=new Map();let startDist=0,startZoom=1,pinching=false;
+  const dist=()=>{const p=[...pts.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
+  wrap.addEventListener('pointerdown',e=>{
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){pinching=true;startDist=dist();startZoom=cardZoom;}
+  });
+  wrap.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinching&&pts.size>=2&&startDist>0){
+      e.preventDefault();
+      applyZoom(startZoom*dist()/startDist);
+      pinchSuppressUntil=Date.now()+500;
+    }
+  },{passive:false});
+  const end=e=>{pts.delete(e.pointerId);if(pts.size<2){if(pinching)pinchSuppressUntil=Date.now()+500;pinching=false;}};
+  wrap.addEventListener('pointerup',end);
+  wrap.addEventListener('pointercancel',end);
+  wrap.addEventListener('click',e=>{
+    if(Date.now()<pinchSuppressUntil){e.stopPropagation();e.preventDefault();}
+  },true);
+})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script></body></html>
