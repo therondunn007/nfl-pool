@@ -35,6 +35,7 @@ small{opacity:.8}
 </style></head><body>
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
 <span style="flex:1"></span><span id="role" class="sub"></span>
+<button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <button class="ghost" id="shareBtn">Share / QR</button>
 <button class="ghost" id="adminBtn">Admin</button></header>
 
@@ -48,7 +49,7 @@ small{opacity:.8}
 <hr><h3>👀 Join as player</h3>
 <div class="row"><input id="joinCode" placeholder="Pool code" style="text-transform:uppercase">
 <button id="joinBtn">Join as player</button></div>
-<p><small>Player link/code = watch live, read-only. It never makes you admin.</small></p>
+<p><small>Player = watch live and put your own name on the card — your row pops up for everybody. Picks, points and highlights stay admin-only. It never makes you admin.</small></p>
 <hr><h3>👑 Join as admin</h3>
 <div class="row"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
 <button id="joinAdminBtn" class="ghost">Claim admin</button></div>
@@ -157,11 +158,14 @@ function openPool(c){
 // Opening choice: same link for everyone — player, or admin with the code.
 function askRole(){
   panel('<h3>🏈 Pool '+esc(code)+'</h3>'+
-  '<div class="rolebox player"><h3>👀 Continue as player</h3><p>Watch the grid update live. Read-only — you can\'t change anything.</p>'+
+  '<div class="rolebox player"><h3>👀 Continue as player</h3><p>Watch the grid update live, and put your name on the card — your row pops up for everybody.</p><div class="row"><input id="rolePlayerName" placeholder="Your name on the card" maxlength="30" value="'+esc(myPlayerName())+'"></div>'+
   '<div class="row"><button id="asPlayer">Continue as player</button></div></div>'+
   '<div class="rolebox admin"><h3>👑 Log in as admin</h3><p>Full control of teams, games, grid and highlights. Needs the pool\'s admin code.</p>'+
   '<div class="row"><input id="roleAdminCode" placeholder="Admin code" style="text-transform:uppercase"><button id="asAdmin">Log in as admin</button></div></div>');
-  $('asPlayer').onclick=()=>{rememberRole(code,'player');$('panel').classList.add('hidden');toast('👀 Player — watching live');maybeAskNotify();};
+  $('asPlayer').onclick=async()=>{rememberRole(code,'player');$('panel').classList.add('hidden');
+    const n=$('rolePlayerName').value.trim();
+    if(n)await saveMyName(n); else toast('👀 Player — watching live');
+    maybeAskNotify();};
   $('asAdmin').onclick=()=>loginAsAdmin($('roleAdminCode').value);
 }
 async function loginAsAdmin(entered){
@@ -177,6 +181,60 @@ async function loginAsAdmin(entered){
   $('panel').classList.add('hidden');toast('👑 Logged in as admin');bump('Admin changed');
   return true;
 }
+/*PLAYER-ENTRY-START*/
+// Player self-entry: players/$uid is writable only by that player (rules),
+// merged under admin teams in the grid, live for everybody via the pool
+// listener. Points/paid for player rows live in playerPts/$uid (admin-only
+// via the pool write rule); picks/highlights use cells keyed p_<uid>_<game>.
+function normName(s){return String(s||'').trim().replace(/\s+/g,' ');}
+function nameTaken(p,name,exceptUid){
+  const want=normName(name).toLowerCase();if(!want)return false;
+  for(const t of Object.values((p&&p.teams)||{}))if(normName(t.name).toLowerCase()===want)return true;
+  for(const [u,pl] of Object.entries((p&&p.players)||{}))
+    if(u!==exceptUid&&normName(pl.name).toLowerCase()===want)return true;
+  return false;
+}
+function playerRows(p){
+  return Object.entries((p&&p.players)||{})
+    .filter(([,pl])=>pl&&normName(pl.name))
+    .sort((a,b)=>((a[1].joined||0)-(b[1].joined||0))||a[0].localeCompare(b[0]));
+}
+function myPlayerName(){
+  const mine=pool&&pool.players&&pool.players[uid];
+  if(mine&&mine.name)return mine.name;
+  try{return localStorage.getItem('poolPlayerName:'+code)||'';}catch(e){return '';}
+}
+async function saveMyName(raw){
+  const name=normName(raw).slice(0,30);
+  if(!name)return toast('Type your name first'),false;
+  if(nameTaken(pool,name,uid))return toast('“'+name+'” is already on the card — add a last initial'),false;
+  const mine=pool&&pool.players&&pool.players[uid];
+  try{
+    await db.ref('nflPools/'+code+'/players/'+uid)
+      .set({name,joined:(mine&&mine.joined)||Date.now()});
+  }catch(e){toast('Could not add your name — try again');return false;}
+  try{localStorage.setItem('poolPlayerName:'+code,name);}catch(e){}
+  toast('✏️ '+name+' is on the card — everybody sees it live');
+  // Let closed phones know too (server verifies the player row exists).
+  fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({pool:code,fromUid:uid,type:'player-joined'})}).catch(()=>{});
+  return true;
+}
+function askMyName(){
+  if(!code||!pool)return toast('Open a pool first');
+  const mine=pool.players&&pool.players[uid];
+  panel('<h3>✏️ '+(mine?'Your name on the card':'Put your name on the card')+'</h3>'+
+  '<p>Your row pops up in the grid for everybody, live. The admin fills in your picks, points and paid mark.</p>'+
+  '<div class="row"><input id="myNameIn" placeholder="Your name" maxlength="30" value="'+esc(myPlayerName())+'">'+
+  '<button id="myNameSave">'+(mine?'Save name':'Add me')+'</button></div>'+
+  (mine?'<div class="row"><button class="ghost" id="myNameDel">Take my name off</button></div>':''));
+  $('myNameSave').onclick=async()=>{if(await saveMyName($('myNameIn').value))$('panel').classList.add('hidden');};
+  const del=$('myNameDel');
+  if(del)del.onclick=async()=>{await db.ref('nflPools/'+code+'/players/'+uid).remove();
+    $('panel').classList.add('hidden');toast('Your name is off the card');};
+}
+$('myNameBtn').onclick=askMyName;
+/*PLAYER-ENTRY-END*/
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
   $('home').classList.add('hidden');$('wrap').classList.remove('hidden');
@@ -185,24 +243,34 @@ function render(){
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
   $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live';
   $('role').textContent=isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
-  const games=sorted(pool.games),teams=sorted(pool.teams),cells=pool.cells||{};
+  const mine=pool.players&&pool.players[uid];
+  $('myNameBtn').classList.remove('hidden');
+  $('myNameBtn').textContent=mine?'✏️ '+mine.name:'✏️ Put my name on the card';
+  const games=sorted(pool.games),cells=pool.cells||{};
+  // Admin teams first (sheet order), then self-entered players by join time.
+  const rows=sorted(pool.teams).map(([tid,t])=>({id:tid,kind:'team',name:t.name,points:t.points,paid:t.paid}))
+    .concat(playerRows(pool).map(([puid,pl])=>{const pp=(pool.playerPts||{})[puid]||{};
+      return{id:'p_'+puid,kind:'player',uid:puid,name:pl.name,points:pp.points||'',paid:!!pp.paid};}));
   let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
-  for(const[tid,t]of teams){
-    h+='<tr><td class="pts" data-pts="'+tid+'">'+esc(t.points)+(t.paid?' <span class="paid">✓paid</span>':'')+'</td>';
-    for(const[gid]of games){const c=cells[tid+'_'+gid]||{};
-      h+='<td class="cell '+(c.hl?'hl-'+c.hl:'')+'" data-cell="'+tid+'_'+gid+'">'+esc(c.mark||'')+'</td>';}
-    h+='<td class="team" data-team="'+tid+'">'+esc(t.name)+'</td></tr>';
+  for(const r of rows){
+    h+='<tr><td class="pts" data-pts="'+r.kind+':'+r.id+'">'+esc(r.points)+(r.paid?' <span class="paid">✓paid</span>':'')+'</td>';
+    for(const[gid]of games){const c=cells[r.id+'_'+gid]||{};
+      h+='<td class="cell '+(c.hl?'hl-'+c.hl:'')+'" data-cell="'+r.id+'_'+gid+'">'+esc(c.mark||'')+'</td>';}
+    h+='<td class="team" data-team="'+r.kind+':'+r.id+'">'+esc(r.name)+(r.kind==='player'&&r.uid===uid?' (you)':'')+'</td></tr>';
   }
   $('grid').innerHTML=h;
+  // A player can always tap their own name to fix it, admin or not.
+  document.querySelectorAll('[data-team]').forEach(el=>{
+    if(el.dataset.team==='player:p_'+uid)el.onclick=askMyName;});
   if(!effAdmin)return;
   document.querySelectorAll('[data-cell]').forEach(el=>el.onclick=()=>{
     const k=el.dataset.cell,cur=(pool.cells||{})[k]||{};
     if(hlColor!==null){updateCell(k,{hl:cur.hl===hlColor?'':hlColor});}
     else{const next=cur.mark==='X'?'O':cur.mark==='O'?'':'X';updateCell(k,{mark:next});}
   });
-  document.querySelectorAll('[data-team]').forEach(el=>el.onclick=()=>editTeam(el.dataset.team));
+  document.querySelectorAll('[data-team]').forEach(el=>el.onclick=()=>editRow(el.dataset.team));
   document.querySelectorAll('[data-game]').forEach(el=>el.onclick=()=>editGame(el.dataset.game));
-  document.querySelectorAll('[data-pts]').forEach(el=>el.onclick=()=>editTeam(el.dataset.pts));
+  document.querySelectorAll('[data-pts]').forEach(el=>el.onclick=()=>editRow(el.dataset.pts));
 }
 async function bump(msg){
   await db.ref('nflPools/'+code+'/meta/updated').set(Date.now());
@@ -213,13 +281,37 @@ async function updateCell(k,patch){
   await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
 }
 function panel(html){const p=$('panel');p.innerHTML=html+'<div class="row"><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Close</button></div>';p.classList.remove('hidden');p.scrollIntoView({behavior:'smooth'});}
-window.editTeam=function(tid){const t=pool.teams[tid];
-  panel('<h3>Team</h3><div class="row"><input id="tn" value="'+esc(t.name)+'"></div>'+
-  '<div class="row"><input id="tp" placeholder="Points" value="'+esc(t.points)+'" inputmode="numeric">'+
-  '<label><input type="checkbox" id="tpaid" '+(t.paid?'checked':'')+'> Paid</label></div>'+
-  '<div class="row"><button id="tsave">Save</button><button class="ghost" id="tdel">Remove team</button></div>');
-  $('tsave').onclick=async()=>{await db.ref('nflPools/'+code+'/teams/'+tid).update({name:$('tn').value,points:$('tp').value,paid:$('tpaid').checked});$('panel').classList.add('hidden');bump('Team updated');};
-  $('tdel').onclick=async()=>{if(Object.keys(pool.teams).length<=2)return toast('Keep at least 2 teams');await db.ref('nflPools/'+code+'/teams/'+tid).remove();$('panel').classList.add('hidden');bump('Team removed');};
+window.editRow=function(key){
+  const kind=key.slice(0,key.indexOf(':')),id=key.slice(key.indexOf(':')+1);
+  const isPlayer=kind==='player',puid=isPlayer?id.slice(2):null;
+  const cur=isPlayer?{name:(pool.players[puid]||{}).name||'',
+      points:((pool.playerPts||{})[puid]||{}).points||'',
+      paid:!!((pool.playerPts||{})[puid]||{}).paid}
+    :pool.teams[id];
+  if(!cur)return;
+  panel('<h3>'+(isPlayer?'Player':'Team')+'</h3><div class="row"><input id="tn" maxlength="30" value="'+esc(cur.name)+'"></div>'+
+  '<div class="row"><input id="tp" placeholder="Points" value="'+esc(cur.points)+'" inputmode="numeric">'+
+  '<label><input type="checkbox" id="tpaid" '+(cur.paid?'checked':'')+'> Paid</label></div>'+
+  '<div class="row"><button id="tsave">Save</button><button class="ghost" id="tdel">Remove '+(isPlayer?'player':'team')+'</button></div>');
+  $('tsave').onclick=async()=>{
+    const name=normName($('tn').value).slice(0,30);
+    if(!name)return toast('Name can\'t be blank');
+    if(isPlayer){
+      await db.ref('nflPools/'+code+'/players/'+puid+'/name').set(name);
+      await db.ref('nflPools/'+code+'/playerPts/'+puid)
+        .set({points:$('tp').value,paid:$('tpaid').checked});
+    }else await db.ref('nflPools/'+code+'/teams/'+id)
+      .update({name,points:$('tp').value,paid:$('tpaid').checked});
+    $('panel').classList.add('hidden');bump((isPlayer?'Player':'Team')+' updated');};
+  $('tdel').onclick=async()=>{
+    if(isPlayer){
+      await db.ref('nflPools/'+code+'/players/'+puid).remove();
+      await db.ref('nflPools/'+code+'/playerPts/'+puid).remove();
+    }else{
+      if(Object.keys(pool.teams).length<=2)return toast('Keep at least 2 teams');
+      await db.ref('nflPools/'+code+'/teams/'+id).remove();
+    }
+    $('panel').classList.add('hidden');bump((isPlayer?'Player':'Team')+' removed');};
 };
 window.editGame=function(gid){const g=pool.games[gid];
   panel('<h3>Game</h3><div class="row"><input id="gn" value="'+esc(g.name)+'"></div>'+
@@ -268,7 +360,7 @@ $('adminBtn').onclick=()=>{
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
       toast(viewAsPlayer?'👀 Player view — read-only':'👑 Admin controls back');};
   }else{
-    panel('<h3>👀 You are a player</h3><p>Watching live, read-only.</p>'+
+    panel('<h3>👀 You are a player</h3><p>Watching live. Put your name on the card with the ✏️ button up top — your row pops up for everybody.</p>'+
     '<div class="rolebox admin"><h3>👑 Log in as admin</h3>'+
     '<div class="row"><input id="passIn" placeholder="Admin code" style="text-transform:uppercase"><button id="passGo">Log in as admin</button></div>'+
     '<p><small>The current admin gives you the code. Logging in makes their device a player.</small></p></div>');
