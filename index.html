@@ -14,8 +14,9 @@ table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
 th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px}
 th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
-td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0}
-td.pts{font-weight:700;background:#fff8e1}
+td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;box-shadow:-3px 0 4px #0002}
+th.team{position:sticky;right:0;box-shadow:-3px 0 4px #0002}
+td.pts{font-weight:700;background:#fff8e1;max-width:56px}
 td.cell{cursor:pointer;font-weight:800;font-size:18px;user-select:none}
 .hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
 .hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
@@ -47,6 +48,19 @@ small{opacity:.8}
 .rolebox.admin{border-color:#b45309;background:#fffbeb}
 .warn{color:#92400e;font-weight:700}
 .linkbox{word-break:break-all;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13px}
+/* Portrait fit: shrink game columns to the screen (floor 22px so X/O stay
+   clearly readable); name column stays sticky on the right. Landscape untouched. */
+@media (orientation:portrait) and (max-width:700px){
+#wrap{padding:0 4px 90px}
+th,td{min-width:0;height:38px}
+th{height:78px;font-size:11px;padding:3px 0;letter-spacing:.2px}
+th.team,th.pts{height:auto}
+th:not(.team):not(.pts),td.cell{width:clamp(22px,calc((100vw - 118px)/var(--cols,15)),44px);min-width:clamp(22px,calc((100vw - 118px)/var(--cols,15)),44px)}
+td.cell{font-size:16px}
+td.pts,th.pts{width:34px;min-width:34px;max-width:34px;font-size:13px;padding:2px 1px}
+td.pts .paid{display:block;font-size:9px;line-height:1.1}
+td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:4px 5px}
+}
 </style></head><body>
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
 <span style="flex:1"></span><span id="role" class="sub"></span>
@@ -346,6 +360,7 @@ function render(){
   $('myNameBtn').classList.remove('hidden');
   $('myNameBtn').textContent=mine?'✏️ '+mine.name:'✏️ Put my name on the card';
   const games=sorted(pool.games),cells=pool.cells||{};
+  $('grid').style.setProperty('--cols',Math.max(1,games.length));
   // Admin teams first (sheet order), then self-entered players by join time.
   const rows=rosterEntries(pool);
   let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
