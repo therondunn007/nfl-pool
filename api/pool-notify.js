@@ -24,32 +24,55 @@ module.exports = async (req, res) => {
       && typeof data.players[fromUid].name === 'string' && data.players[fromUid].name;
     if (!isAdmin && !joined)
       return res.status(403).json({ error: 'only admin notifies' });
+    const isTest = type === 'test' && isAdmin;
     // Admin push start toggle: meta.notifyEnabled === false means the card
     // is still being set up — send nothing. Missing (older pools) = on.
-    if (data.meta && data.meta.notifyEnabled === false)
+    // An explicit admin test push still sends, so setup can be verified.
+    if (!isTest && data.meta && data.meta.notifyEnabled === false)
       return res.status(200).json({ sent: 0, reason: 'notifications off' });
     const bodyText = joined && !isAdmin
       ? String(data.players[fromUid].name).slice(0, 30) + ' put their name on the card'
       : String(message || 'Pool updated').slice(0, 80);
     const url = 'https://nfl-pool-wine.vercel.app/?pool=' + pool;
-    const tokens = [];
-    for (const uid of Object.keys(data.watchers || {})) {
-      if (uid === fromUid) continue;
+    const watcherUids = Object.keys(data.watchers || {});
+    // token -> [uid, childKey|null] so dead tokens can be pruned.
+    const byToken = new Map();
+    for (const uid of watcherUids) {
+      if (uid === fromUid && !isTest) continue;
       const t = await db.ref('pushTokens/' + uid).get();
       if (!t.exists()) continue;
       const v = t.val();
-      if (typeof v === 'string') tokens.push(v);
+      if (typeof v === 'string') byToken.set(v, [uid, null]);
       else if (v && typeof v === 'object')
         for (const k of Object.keys(v)) { const x = v[k];
-          if (typeof x === 'string') tokens.push(x);
-          else if (x && typeof x.token === 'string') tokens.push(x.token); }
+          if (typeof x === 'string') byToken.set(x, [uid, k]);
+          else if (x && typeof x.token === 'string') byToken.set(x.token, [uid, k]); }
     }
-    if (!tokens.length) return res.status(200).json({ sent: 0, reason: 'no tokens' });
+    const tokens = [...byToken.keys()];
+    if (!tokens.length)
+      return res.status(200).json({ sent: 0, failed: 0, reason: 'no phones registered',
+        watchers: watcherUids.length, tokens: 0 });
     const r = await admin.messaging().sendEachForMulticast({ tokens,
       notification: { title: '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
         body: bodyText + ' — tap to see the grid.' },
       data: { pool, url, tag: 'nfl-pool-' + pool },
       webpush: { fcm_options: { link: url } } });
-    return res.status(200).json({ sent: r.successCount, failed: r.failureCount });
-  } catch (e) { return res.status(500).json({ error: 'notify failed' }); }
+    // Prune tokens FCM says are dead so counts stay honest.
+    const dead = [];
+    r.responses.forEach((resp, i) => {
+      const code = resp.error && resp.error.code;
+      if (code === 'messaging/registration-token-not-registered' ||
+          code === 'messaging/invalid-registration-token') {
+        const [uid, key] = byToken.get(tokens[i]) || [];
+        if (uid) dead.push(db.ref('pushTokens/' + uid + (key ? '/' + key : '')).remove().catch(() => {}));
+      }
+    });
+    await Promise.all(dead);
+    const firstErr = (r.responses.find(x => x.error) || {}).error;
+    return res.status(200).json({ sent: r.successCount, failed: r.failureCount,
+      watchers: watcherUids.length, tokens: tokens.length,
+      ...(firstErr ? { reason: firstErr.code || 'send error' } : {}) });
+  } catch (e) {
+    return res.status(500).json({ error: 'notify failed: ' + ((e && (e.code || e.message)) || 'unknown') });
+  }
 };
