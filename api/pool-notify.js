@@ -11,14 +11,22 @@ function getApp() {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
-    const { pool, fromUid, message } = req.body || {};
+    const { pool, fromUid, message, type } = req.body || {};
     if (!pool || !fromUid) return res.status(400).json({ error: 'pool and fromUid required' });
     const db = getApp().database();
     const snap = await db.ref('nflPools/' + pool).get();
     if (!snap.exists()) return res.status(404).json({ error: 'no such pool' });
     const data = snap.val();
-    if (!data.meta || data.meta.adminUid !== fromUid)
+    const isAdmin = data.meta && data.meta.adminUid === fromUid;
+    // A player who just put their name on the card may announce that one
+    // event; the server builds the text from their verified player row.
+    const joined = type === 'player-joined' && data.players && data.players[fromUid]
+      && typeof data.players[fromUid].name === 'string' && data.players[fromUid].name;
+    if (!isAdmin && !joined)
       return res.status(403).json({ error: 'only admin notifies' });
+    const bodyText = joined && !isAdmin
+      ? String(data.players[fromUid].name).slice(0, 30) + ' put their name on the card'
+      : String(message || 'Pool updated').slice(0, 80);
     const url = 'https://nfl-pool-wine.vercel.app/?pool=' + pool;
     const tokens = [];
     for (const uid of Object.keys(data.watchers || {})) {
@@ -35,7 +43,7 @@ module.exports = async (req, res) => {
     if (!tokens.length) return res.status(200).json({ sent: 0, reason: 'no tokens' });
     const r = await admin.messaging().sendEachForMulticast({ tokens,
       notification: { title: '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
-        body: String(message || 'Pool updated').slice(0, 80) + ' — tap to see the grid.' },
+        body: bodyText + ' — tap to see the grid.' },
       data: { pool, url, tag: 'nfl-pool-' + pool },
       webpush: { fcm_options: { link: url } } });
     return res.status(200).json({ sent: r.successCount, failed: r.failureCount });
