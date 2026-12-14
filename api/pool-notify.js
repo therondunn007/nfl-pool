@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
     const data = snap.val();
     if (!data.meta || data.meta.adminUid !== fromUid)
       return res.status(403).json({ error: 'only admin notifies' });
-    const url = 'https://nfl-pool.vercel.app/?pool=' + pool;
+    const url = 'https://nfl-pool-wine.vercel.app/?pool=' + pool;
     const tokens = [];
     for (const uid of Object.keys(data.watchers || {})) {
       if (uid === fromUid) continue;
