@@ -48,6 +48,12 @@ button.unpaidbtn{background:#dc2626;color:#fff}
 .pool-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pool-row small{opacity:.75;display:block}
 .pool-row button{flex:none}
+#resumePool{border:3px solid #f5c542;background:#14532d;color:#fff;border-radius:14px;padding:12px;margin:0 0 14px;box-shadow:0 4px 14px #0003}
+#resumePool .resume-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
+#resumeBtn{display:block;width:100%;min-height:68px;margin:8px 0 4px;padding:12px 14px;border-radius:12px;background:#f5c542;color:#111;text-align:left;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+#resumeBtn small{display:block;margin-top:4px;font-size:13px;font-weight:600;opacity:.85}
+#resumePool .resume-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#resumePool .resume-actions button{flex:1 1 130px;background:transparent;color:#fff;border:1px solid #ffffff88;padding:8px 10px}
 #bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
 .swatch{width:38px;height:38px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
@@ -96,6 +102,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button class="ghost hidden" id="adminBtn">Admin</button></header>
 
 <div id="home" class="card hidden">
+<div id="resumePool" class="hidden" aria-label="Resume your last pool"></div>
 <h2>🏈 Pools</h2>
 <p><small>Every pool on here — tap Join to open one. You choose player or admin when it opens.</small></p>
 <div id="poolList"><p><small>Loading pools…</small></p></div>
@@ -174,6 +181,17 @@ function roleOnOpen(p,myUid,remembered){
 /*ROLE-HELPERS-END*/
 function rememberedRole(c){try{return localStorage.getItem('poolRole:'+c)||'';}catch(e){return '';}}
 function rememberRole(c,r){try{localStorage.setItem('poolRole:'+c,r);}catch(e){}}
+/*RESUME-LAST-START*/
+// Last pool this device actually opened. Kept separate from poolCode (the
+// currently-open card): fresh open still lands on home, where this powers a
+// big one-tap "back to your last pool" card. Dismissing clears only this
+// pointer — the remembered role/name for the pool stay put.
+function lastPoolCode(){try{return localStorage.getItem('poolLast')||'';}catch(e){return '';}}
+function rememberLastPool(c){try{localStorage.setItem('poolLast',c);}catch(e){}}
+function clearLastPool(c){
+  try{if(!c||localStorage.getItem('poolLast')===c)localStorage.removeItem('poolLast');}catch(e){}
+}
+/*RESUME-LAST-END*/
 function genCode(n){return Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');}
 const $=id=>document.getElementById(id);
 const COLORS=['pink','purple','yellow','green','red','blue'];
@@ -184,9 +202,10 @@ firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;init();});
 function init(){
   const q=new URLSearchParams(location.search);
   // Fresh open lands on the main home screen (pools list + create/join) —
-  // never auto-reopens the last pool (Theron Dec 14, 2026). Only an explicit
-  // share link (?pool=CODE) opens straight to that card. Remembered role
-  // per pool still applies when joining from the list.
+  // never auto-reopens the last pool (Theron Dec 14, 2026). Home instead
+  // shows a big one-tap resume card for the last pool this device opened.
+  // Only an explicit share link (?pool=CODE) opens straight to that card.
+  // Remembered role per pool still applies when joining/resuming.
   code=(q.get('pool')||'').toUpperCase();
   $('adminCodeIn').value=genCode(6);
   $('weekEndIn').value=toLocalInput(defaultWeekEnd());
@@ -230,14 +249,55 @@ function poolListEntries(all){
       players:Object.keys(p.players||{}).length,
       games:Object.keys(p.games||{}).length,
       adminUid:p.meta.adminUid||'',description:p.meta.description||'',
+      myName:(p.players&&uid&&p.players[uid]&&p.players[uid].name)||'',
       weekEndsAt:p.meta.weekEndsAt||null,
       ended:!!(p.meta.weekEndsAt&&Date.now()>=p.meta.weekEndsAt),
       updated:p.meta.updated||p.meta.created||0}))
     .sort((a,b)=>b.updated-a.updated||a.code.localeCompare(b.code));
 }
+function poolDesc(e){
+  return normName(e.description).slice(0,120)||
+    ((e.week||'NFL pool')+(e.buyin?', '+e.buyin+' buy-in':'')+', '+
+     e.games+' game'+(e.games===1?'':'s')+', '+
+     (e.teams+e.players)+' on the card');
+}
+// Resume card at the very top of home: the last pool this device opened,
+// one tap straight back to the card in the remembered role. Rendered from
+// the live pools list, so week/description are current — and if that pool
+// has been deleted, the pointer is cleared and the card disappears.
+function renderResume(entries){
+  const el=$('resumePool');if(!el)return;
+  const last=lastPoolCode();
+  if(!last){el.classList.add('hidden');el.innerHTML='';return;}
+  const e=entries.find(x=>x.code===last);
+  if(!e){clearLastPool(last);el.classList.add('hidden');el.innerHTML='';return;}
+  const role=e.adminUid===uid?'👑 You\'re admin'
+    :rememberedRole(e.code)==='player'
+      ?'👀 Player'+(e.myName?' — '+e.myName:'')
+      :rememberedRole(e.code)==='admin'
+        ?'Admin moved to another device — choose player or admin on open'
+        :'Tap to reopen — choose player or admin';
+  el.innerHTML='<div class="resume-kicker">↩ Pick up where you left off</div>'+
+    '<button id="resumeBtn">↩ Back to pool '+esc(e.code)+
+    (e.week?' — '+esc(e.week):'')+
+    '<small>'+esc(poolDesc(e))+'</small>'+
+    '<small>'+esc(role)+(e.buyin?' · '+esc(e.buyin)+' buy-in':'')+'</small></button>'+
+    '<div class="resume-actions">'+
+    '<button id="resumeChange">Choose another pool ↓</button>'+
+    '<button id="resumeDismiss">✕ Not this pool</button></div>';
+  el.classList.remove('hidden');
+  $('resumeBtn').onclick=()=>{joinIntent='';openPool(e.code);};
+  $('resumeDismiss').onclick=()=>{
+    clearLastPool(e.code);el.classList.add('hidden');el.innerHTML='';
+    toast('Resume cleared — pick any pool below');};
+  $('resumeChange').onclick=()=>{
+    const list=$('poolList');
+    if(list)list.scrollIntoView({behavior:'smooth',block:'start'});};
+}
 function renderPoolList(all){
   const el=$('poolList');if(!el)return;
   const entries=poolListEntries(all);
+  renderResume(entries);
   if(!entries.length){el.innerHTML='<p><small>No pools yet — start one below.</small></p>';return;}
   el.innerHTML=entries.map(e=>{
     const badge=e.adminUid===uid?' · 👑 You\'re admin'
@@ -247,10 +307,7 @@ function renderPoolList(all){
         :e.weekEndsAt?' · delete unlocks '+fmtWeekEnd(e.weekEndsAt)
         :' · no week-end date set — set it in Week / $ to unlock delete');
     const when=e.updated?new Date(e.updated).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-    const desc=normName(e.description).slice(0,120)||
-      ((e.week||'NFL pool')+(e.buyin?', '+e.buyin+' buy-in':'')+', '+
-       e.games+' game'+(e.games===1?'':'s')+', '+
-       (e.teams+e.players)+' on the card');
+    const desc=poolDesc(e);
     return '<div class="pool-row"><div class="who"><b>Pool '+esc(e.code)+
       (e.week?' — '+esc(e.week):'')+'</b><small>'+esc(desc)+'</small><small>'+
       (e.buyin?esc(e.buyin)+' buy-in · ':'')+
@@ -273,7 +330,17 @@ function startPoolList(){
   if(poolsRef)return;
   poolsRef=db.ref('nflPools');
   poolsRef.on('value',s=>renderPoolList(s.val()),
-    ()=>{const el=$('poolList');if(el)el.innerHTML='<p><small>Could not load the pools list — join by code below.</small></p>';});
+    ()=>{const el=$('poolList');if(el)el.innerHTML='<p><small>Could not load the pools list — join by code below.</small></p>';
+      // List failed, but still offer the remembered pool; if it's gone,
+      // openPool clears the pointer and says so.
+      const last=lastPoolCode(),r=$('resumePool');
+      if(last&&r){r.innerHTML='<div class="resume-kicker">↩ Pick up where you left off</div>'+
+        '<button id="resumeBtn">↩ Back to pool '+esc(last)+'</button>'+
+        '<div class="resume-actions"><button id="resumeDismiss">✕ Not this pool</button></div>';
+        r.classList.remove('hidden');
+        $('resumeBtn').onclick=()=>{joinIntent='';openPool(last);};
+        $('resumeDismiss').onclick=()=>{clearLastPool(last);
+          r.classList.add('hidden');r.innerHTML='';};}});
 }
 function stopPoolList(){if(poolsRef){poolsRef.off();poolsRef=null;}}
 /*POOL-LIST-END*/
@@ -397,6 +464,7 @@ async function doDeletePool(c){
   try{localStorage.removeItem('poolRole:'+c);
       localStorage.removeItem('poolPlayerName:'+c);
       if(localStorage.getItem('poolCode')===c)localStorage.removeItem('poolCode');}catch(e){}
+  clearLastPool(c);
   $('panel').classList.add('hidden');
   if(c===code)goHome(); // back to the pools list; list listener refreshes it
   toast('🗑 Pool '+c+' deleted for everybody');
@@ -415,9 +483,12 @@ function openPool(c){
       if(poolWasOpen){ // was on the card, now gone — admin deleted it
         try{localStorage.removeItem('poolRole:'+c);
             localStorage.removeItem('poolPlayerName:'+c);}catch(e){}
+        clearLastPool(c);
         toast('Pool '+c+' was deleted by the admin');goHome();return;}
+      clearLastPool(c); // no such pool — don't offer to resume it
       toast('No pool with code '+c);goHome(c);return;}
     poolWasOpen=true;
+    rememberLastPool(c);
     if(!watcherSet){watcherSet=true;db.ref('nflPools/'+c+'/watchers/'+uid).set(true);}
     isAdmin=pool.meta.adminUid===uid;
     if(isAdmin)rememberRole(c,'admin');
