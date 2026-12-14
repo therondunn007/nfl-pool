@@ -40,6 +40,11 @@ tr.unpaid-row td.team{color:#7f1d1d}
 button.paidbtn{background:#16a34a;color:#fff}
 button.unpaidbtn{background:#dc2626;color:#fff}
 .roster-row button{padding:7px 10px;font-size:13px}
+.pool-row{display:flex;gap:8px;align-items:center;padding:10px;border:1px solid #ccc;border-radius:10px;margin:6px 0;background:#f0fdf4}
+.pool-row .who{flex:1;min-width:0}
+.pool-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pool-row small{opacity:.75;display:block}
+.pool-row button{flex:none}
 #bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
 .swatch{width:38px;height:38px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
@@ -83,14 +88,18 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button class="ghost" id="zoomPct" title="Reset zoom">100%</button>
 <button class="ghost" id="zoomIn" aria-label="Zoom in">+</button>
 <button class="ghost" id="zoomFit">Fit</button></span>
-<button class="ghost hidden" id="homeBtn">🏠 Pools</button>
+<button class="ghost hidden" id="homeBtn" title="Back to the pools list">← Pools</button>
 <button class="ghost hidden" id="shareBtn">Share / QR</button>
 <button class="ghost hidden" id="adminBtn">Admin</button></header>
 
 <div id="home" class="card hidden">
-<h2>Start a pool</h2>
+<h2>🏈 Pools</h2>
+<p><small>Every pool on here — tap Join to open one. You choose player or admin when it opens.</small></p>
+<div id="poolList"><p><small>Loading pools…</small></p></div>
+<hr><h2>Start a pool</h2>
 <div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
 <input id="buyIn" placeholder="Buy-in (e.g. $7)" value="$7"></div>
+<div class="row"><input id="descIn" placeholder="Description (shown on the pools list)" maxlength="120"></div>
 <div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
 <p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
 <div class="row"><button id="createBtn">Create pool (you're admin)</button></div>
@@ -137,7 +146,7 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
-let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null;
+let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
 // continue as player (watch-only) or log in as admin with the pool admin code
@@ -170,7 +179,7 @@ function init(){
   const q=new URLSearchParams(location.search);
   code=(q.get('pool')||localStorage.getItem('poolCode')||'').toUpperCase();
   $('adminCodeIn').value=genCode(6);
-  if(code) openPool(code); else {$('home').classList.remove('hidden');maybeAskNotify();}
+  if(code) openPool(code); else {$('home').classList.remove('hidden');startPoolList();maybeAskNotify();}
 }
 $('createBtn').onclick=async()=>{
   const adminCode=normAdminCode($('adminCodeIn').value);
@@ -182,7 +191,7 @@ $('createBtn').onclick=async()=>{
   if(!code)return toast('Could not make a pool code — try again');
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',description:normName($('descIn').value).slice(0,120),adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
   rememberRole(code,'admin');joinIntent='admin';
   openPool(code); toast('Pool '+code+' created — you are admin');
 };
@@ -191,6 +200,55 @@ $('joinAdminBtn').onclick=()=>{const c=($('joinAdminPool').value||$('joinCode').
   if(!c)return toast('Enter the pool code first');
   if(!normAdminCode($('joinAdminCode').value))return toast('Enter the admin code');
   joinIntent='admin-login';openPool(c);};
+/*POOL-LIST-START*/
+// Pools list: every pool under nflPools (read rule is auth != null, and
+// Theron asked for all of them listed with a Join option). Live while the
+// home menu is showing; detached while a card is open. Join uses the normal
+// opening flow — remembered role / admin device straight in, otherwise the
+// player-or-admin choice panel.
+function poolListEntries(all){
+  return Object.entries(all||{})
+    .filter(([,p])=>p&&p.meta)
+    .map(([c,p])=>({code:c,week:p.meta.week||'',buyin:p.meta.buyin||'',
+      teams:Object.keys(p.teams||{}).length,
+      players:Object.keys(p.players||{}).length,
+      games:Object.keys(p.games||{}).length,
+      adminUid:p.meta.adminUid||'',description:p.meta.description||'',
+      updated:p.meta.updated||p.meta.created||0}))
+    .sort((a,b)=>b.updated-a.updated||a.code.localeCompare(b.code));
+}
+function renderPoolList(all){
+  const el=$('poolList');if(!el)return;
+  const entries=poolListEntries(all);
+  if(!entries.length){el.innerHTML='<p><small>No pools yet — start one below.</small></p>';return;}
+  el.innerHTML=entries.map(e=>{
+    const badge=e.adminUid===uid?' · 👑 You\'re admin'
+      :(rememberedRole(e.code)==='player'?' · 👀 Player':'');
+    const when=e.updated?new Date(e.updated).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+    const desc=normName(e.description).slice(0,120)||
+      ((e.week||'NFL pool')+(e.buyin?', '+e.buyin+' buy-in':'')+', '+
+       e.games+' game'+(e.games===1?'':'s')+', '+
+       (e.teams+e.players)+' on the card');
+    return '<div class="pool-row"><div class="who"><b>Pool '+esc(e.code)+
+      (e.week?' — '+esc(e.week):'')+'</b><small>'+esc(desc)+'</small><small>'+
+      (e.buyin?esc(e.buyin)+' buy-in · ':'')+
+      e.teams+' team'+(e.teams===1?'':'s')+' · '+
+      e.players+' player'+(e.players===1?'':'s')+' · '+
+      e.games+' game'+(e.games===1?'':'s')+badge+
+      (when?' · updated '+esc(when):'')+'</small></div>'+
+      '<button data-join-pool="'+esc(e.code)+'">Join</button></div>';
+  }).join('');
+  el.querySelectorAll('[data-join-pool]').forEach(b=>b.onclick=()=>{
+    joinIntent='';openPool(b.dataset.joinPool);});
+}
+function startPoolList(){
+  if(poolsRef)return;
+  poolsRef=db.ref('nflPools');
+  poolsRef.on('value',s=>renderPoolList(s.val()),
+    ()=>{const el=$('poolList');if(el)el.innerHTML='<p><small>Could not load the pools list — join by code below.</small></p>';});
+}
+function stopPoolList(){if(poolsRef){poolsRef.off();poolsRef=null;}}
+/*POOL-LIST-END*/
 function goHome(prefill){
   if(poolRef){poolRef.off();poolRef=null;}
   pool=null;code=null;isAdmin=false;rosterOpen=false;joinIntent='';
@@ -202,10 +260,11 @@ function goHome(prefill){
   $('panel').classList.add('hidden');
   $('title').textContent='🏈 NFL Pool';$('subtitle').textContent='';$('role').textContent='';
   if(prefill){$('joinCode').value=prefill;$('joinAdminPool').value=prefill;}
-  $('home').classList.remove('hidden');syncBarH();
+  $('home').classList.remove('hidden');startPoolList();syncBarH();
 }
 $('homeBtn').onclick=()=>goHome(code);
 function openPool(c){
+  stopPoolList();
   if(poolRef){poolRef.off();poolRef=null;}
   code=c; localStorage.setItem('poolCode',c);
   history.replaceState(null,'','?pool='+c);
@@ -536,8 +595,11 @@ $('addTeam').onclick=async()=>{if(!pool)return;const id='t'+Date.now();
 $('addGame').onclick=async()=>{if(!pool)return;const id='g'+Date.now();
   const ord=Math.max(-1,...Object.values(pool.games||{}).map(g=>g.order||0))+1;
   await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:ord});bump('Game added');};
-$('editMeta').onclick=()=>{panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Buy-in <input id="mb" placeholder="$7" value="'+esc(pool.meta.buyin)+'"></label></div><div class="row"><button id="msave">Save</button></div>');
-  $('msave').onclick=async()=>{await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:$('mb').value});$('panel').classList.add('hidden');bump('Pool setup updated');};};
+$('editMeta').onclick=()=>{panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Buy-in <input id="mb" placeholder="$7" value="'+esc(pool.meta.buyin)+'"></label></div>'+
+  '<div class="row"><label style="flex:1">Description on pools list <input id="mdesc" maxlength="120" placeholder="e.g. Sunday crew, $7 a week" value="'+esc(pool.meta.description||'')+'" style="width:100%"></label></div>'+
+  '<p><small>Blank = the list shows an auto-summary (week, buy-in, games, people on the card).</small></p>'+
+  '<div class="row"><button id="msave">Save</button></div>');
+  $('msave').onclick=async()=>{await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:$('mb').value,description:normName($('mdesc').value).slice(0,120)});$('panel').classList.add('hidden');bump('Pool setup updated');};};
 $('hlMode').onclick=()=>{
   const sw=$('swatches');
   if(hlColor===null){hlColor='pink';sw.classList.remove('hidden');
@@ -569,6 +631,8 @@ $('adminBtn').onclick=()=>{
     (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
         :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
     '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
+    '<div class="row"><input id="adminDesc" maxlength="120" placeholder="Description on pools list" value="'+esc(pool.meta.description||'')+'"><button id="saveDesc">Save description</button></div>'+
+    '<p><small>Shown on the pools list before anyone joins. Blank = auto-summary.</small></p>'+
     '<div class="row"><button id="adminRoster">👥 Who\'s in / Paid</button>'+
     (viewAsPlayer?'':'<button id="adminNewWeek">🆕 New Week</button>')+'</div>'+
     '<div class="row"><button class="ghost" id="dropPlayer">'+(viewAsPlayer?'👑 Back to admin controls':'👀 Drop to player view')+'</button></div>');
@@ -577,6 +641,9 @@ $('adminBtn').onclick=()=>{
       if(v.length<4)return toast('Admin code needs 4+ characters');
       await db.ref('nflPools/'+code+'/meta/passCode').set(v);
       toast('Admin code saved: '+v);bump(null);};
+    $('saveDesc').onclick=async()=>{
+      await db.ref('nflPools/'+code+'/meta/description').set(normName($('adminDesc').value).slice(0,120));
+      toast('Description saved');bump(null);};
     $('adminRoster').onclick=()=>showRoster();
     const anw=$('adminNewWeek');if(anw)anw.onclick=askNewWeek;
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
