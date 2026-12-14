@@ -20,6 +20,21 @@ td.cell{cursor:pointer;font-weight:800;font-size:18px;user-select:none}
 .hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
 .hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
 .paid{color:#15803d}
+tr.paid-row td{background:#dcfce7}
+tr.unpaid-row td{background:#fee2e2}
+tr.paid-row td.team,tr.paid-row td.pts{background:#bbf7d0}
+tr.unpaid-row td.team,tr.unpaid-row td.pts{background:#fecaca}
+tr.paid-row td.team{color:#14532d}
+tr.unpaid-row td.team{color:#7f1d1d}
+.roster-row{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;margin:6px 0}
+.roster-row.paid-r{background:#dcfce7;border:1px solid #16a34a}
+.roster-row.unpaid-r{background:#fee2e2;border:1px solid #dc2626}
+.roster-row .who{flex:1;min-width:0}
+.roster-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster-row small{opacity:.75}
+button.paidbtn{background:#16a34a;color:#fff}
+button.unpaidbtn{background:#dc2626;color:#fff}
+.roster-row button{padding:7px 10px;font-size:13px}
 #bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
 .swatch{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
@@ -65,6 +80,7 @@ small{opacity:.8}
 <button class="ghost" id="addTeam">+ Team</button>
 <button class="ghost" id="addGame">+ Game</button>
 <button class="ghost" id="editMeta">Week / $</button>
+<button class="ghost" id="rosterBtn">👥 Who's in / Paid</button>
 </div>
 
 <div id="panel" class="card hidden"></div>
@@ -87,7 +103,7 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
-let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='';
+let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
 // continue as player (watch-only) or log in as admin with the pool admin code
@@ -149,6 +165,8 @@ function openPool(c){
     isAdmin=pool.meta.adminUid===uid;
     if(isAdmin)rememberRole(c,'admin');
     render();
+    if(rosterOpen&&isAdmin&&!viewAsPlayer)showRoster(false);
+    else if(rosterOpen){rosterOpen=false;$('panel').classList.add('hidden');}
     if(joinIntent==='admin-login'&&!roleAsked){roleAsked=true;
       loginAsAdmin($('joinAdminCode').value).then(ok=>{if(!ok)askRole();});}
     else if(!roleAsked&&roleOnOpen(pool,uid,rememberedRole(c))==='ask'){roleAsked=true;askRole();}
@@ -235,6 +253,25 @@ function askMyName(){
 }
 $('myNameBtn').onclick=askMyName;
 /*PLAYER-ENTRY-END*/
+/*ROSTER-START*/
+// Who's in / paid: one entry per row on the card — admin teams first (sheet
+// order), then self-entered players by join time. Paid state drives the
+// green (paid) / red (not paid) row tint, visible to everyone like the paid
+// marks on the paper sheet; admin toggles it from the roster or row editor.
+function rosterEntries(p){
+  const teams=Object.entries((p&&p.teams)||{})
+    .sort((a,b)=>(a[1].order||0)-(b[1].order||0))
+    .map(([tid,t])=>({id:tid,kind:'team',name:t.name,points:t.points||'',paid:!!t.paid,joined:null}));
+  const players=playerRows(p).map(([puid,pl])=>{const pp=((p&&p.playerPts)||{})[puid]||{};
+    return{id:'p_'+puid,kind:'player',uid:puid,name:pl.name,points:pp.points||'',paid:!!pp.paid,joined:pl.joined||null};});
+  return teams.concat(players);
+}
+function paidSummary(entries){
+  const paid=entries.filter(e=>e.paid).length;
+  return{total:entries.length,paid,unpaid:entries.length-paid};
+}
+function buyinAmount(s){const m=String(s||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):null;}
+/*ROSTER-END*/
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
   $('home').classList.add('hidden');$('wrap').classList.remove('hidden');
@@ -248,12 +285,10 @@ function render(){
   $('myNameBtn').textContent=mine?'✏️ '+mine.name:'✏️ Put my name on the card';
   const games=sorted(pool.games),cells=pool.cells||{};
   // Admin teams first (sheet order), then self-entered players by join time.
-  const rows=sorted(pool.teams).map(([tid,t])=>({id:tid,kind:'team',name:t.name,points:t.points,paid:t.paid}))
-    .concat(playerRows(pool).map(([puid,pl])=>{const pp=(pool.playerPts||{})[puid]||{};
-      return{id:'p_'+puid,kind:'player',uid:puid,name:pl.name,points:pp.points||'',paid:!!pp.paid};}));
+  const rows=rosterEntries(pool);
   let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
   for(const r of rows){
-    h+='<tr><td class="pts" data-pts="'+r.kind+':'+r.id+'">'+esc(r.points)+(r.paid?' <span class="paid">✓paid</span>':'')+'</td>';
+    h+='<tr class="'+(r.paid?'paid-row':'unpaid-row')+'"><td class="pts" data-pts="'+r.kind+':'+r.id+'">'+esc(r.points)+(r.paid?' <span class="paid">✓paid</span>':'')+'</td>';
     for(const[gid]of games){const c=cells[r.id+'_'+gid]||{};
       h+='<td class="cell '+(c.hl?'hl-'+c.hl:'')+'" data-cell="'+r.id+'_'+gid+'">'+esc(c.mark||'')+'</td>';}
     h+='<td class="team" data-team="'+r.kind+':'+r.id+'">'+esc(r.name)+(r.kind==='player'&&r.uid===uid?' (you)':'')+'</td></tr>';
@@ -280,7 +315,48 @@ async function bump(msg){
 async function updateCell(k,patch){
   await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
 }
-function panel(html){const p=$('panel');p.innerHTML=html+'<div class="row"><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Close</button></div>';p.classList.remove('hidden');p.scrollIntoView({behavior:'smooth'});}
+function panel(html,scroll){const p=$('panel');p.innerHTML=html+'<div class="row"><button class="ghost" id="panelClose">Close</button></div>';p.classList.remove('hidden');
+  $('panelClose').onclick=()=>{rosterOpen=false;p.classList.add('hidden');};
+  if(scroll!==false)p.scrollIntoView({behavior:'smooth'});}
+function rosterHtml(){
+  const entries=rosterEntries(pool),sum=paidSummary(entries);
+  const amt=buyinAmount(pool.meta.buyin);
+  const watching=Object.keys(pool.watchers||{}).length;
+  let h='<h3>👥 Who\'s in / Paid</h3>'+
+  '<p><b>'+sum.total+'</b> on the card · <span style="color:#15803d"><b>'+sum.paid+' paid</b></span> · '+
+  '<span style="color:#dc2626"><b>'+sum.unpaid+' not paid</b></span>'+
+  (amt!==null?' · collected <b>$'+(amt*sum.paid).toFixed(amt%1?2:0)+'</b> of $'+(amt*sum.total).toFixed(amt%1?2:0):'')+
+  '</p><p><small>Green = paid, red = not paid — on the grid too, for everybody. Tap a button to flip it. '+
+  watching+' device'+(watching===1?'':'s')+' watching.</small></p>';
+  for(const e of entries){
+    const when=e.joined?new Date(e.joined).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+    h+='<div class="roster-row '+(e.paid?'paid-r':'unpaid-r')+'"><div class="who"><b>'+esc(e.name)+
+      (e.kind==='player'&&e.uid===uid?' (you)':'')+'</b><small>'+
+      (e.kind==='player'?'👀 joined'+(when?' '+esc(when):''):'Team (admin-added)')+
+      (e.points!==''&&e.points!=null?' · '+esc(e.points)+' pts':'')+'</small></div>'+
+      '<button class="'+(e.paid?'paidbtn':'unpaidbtn')+'" data-paid-toggle="'+e.kind+':'+e.id+'">'+
+      (e.paid?'✓ Paid':'✗ Not paid')+'</button>'+
+      '<button class="ghost" data-roster-edit="'+e.kind+':'+e.id+'">Edit</button></div>';
+  }
+  return h;
+}
+function showRoster(scroll){
+  if(!isAdmin||viewAsPlayer)return toast('Admin only — log in as admin');
+  rosterOpen=true;panel(rosterHtml(),scroll);
+  document.querySelectorAll('[data-paid-toggle]').forEach(b=>b.onclick=()=>togglePaid(b.dataset.paidToggle));
+  document.querySelectorAll('[data-roster-edit]').forEach(b=>b.onclick=()=>{rosterOpen=false;editRow(b.dataset.rosterEdit);});
+}
+async function togglePaid(key){
+  const kind=key.slice(0,key.indexOf(':')),id=key.slice(key.indexOf(':')+1);
+  const e=rosterEntries(pool).find(x=>x.kind===kind&&x.id===id);
+  if(!e)return;
+  if(kind==='player')
+    await db.ref('nflPools/'+code+'/playerPts/'+e.uid).set({points:e.points||'',paid:!e.paid});
+  else
+    await db.ref('nflPools/'+code+'/teams/'+id).update({paid:!e.paid});
+  bump(e.name+(!e.paid?' paid':' marked not paid'));
+}
+$('rosterBtn').onclick=()=>showRoster();
 window.editRow=function(key){
   const kind=key.slice(0,key.indexOf(':')),id=key.slice(key.indexOf(':')+1);
   const isPlayer=kind==='player',puid=isPlayer?id.slice(2):null;
@@ -351,12 +427,14 @@ $('adminBtn').onclick=()=>{
     (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
         :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
     '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
+    '<div class="row"><button id="adminRoster">👥 Who\'s in / Paid</button></div>'+
     '<div class="row"><button class="ghost" id="dropPlayer">'+(viewAsPlayer?'👑 Back to admin controls':'👀 Drop to player view')+'</button></div>');
     $('setAdminCode').onclick=async()=>{
       const v=normAdminCode($('newAdminCode').value);
       if(v.length<4)return toast('Admin code needs 4+ characters');
       await db.ref('nflPools/'+code+'/meta/passCode').set(v);
       toast('Admin code saved: '+v);bump('Admin code changed');};
+    $('adminRoster').onclick=()=>showRoster();
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
       toast(viewAsPlayer?'👀 Player view — read-only':'👑 Admin controls back');};
   }else{
