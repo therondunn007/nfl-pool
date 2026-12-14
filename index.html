@@ -186,6 +186,9 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
+/* Visible build stamp: if a phone doesn't show this in the subtitle, it is
+   running an older cached/deploy version — close and reopen the app. */
+const BUILD='build 2026-12-14b · 🔔 button';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -202,6 +205,7 @@ function renderNotifyBtn(){
   b.setAttribute('aria-pressed',on?'true':'false');
   b.disabled=notifyBusy;
   b.innerHTML=notifyBusy?'🔔 Updating notifications…'
+    :viewAsPlayer?'👑 You\'re admin — player view<small>Tap to get admin controls and the notifications switch back</small>'
     :on?'🔔 Notifications ON<small>Everybody gets buzzed on card changes — tap to turn off</small>'
        :'🔕 Notifications OFF — tap when card is ready<small>Nobody gets buzzed while you set the card up</small>';
 }
@@ -584,6 +588,9 @@ async function loginAsAdmin(entered){
     await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,claimCode:want});
   }catch(e){toast('Admin login failed — try again');return false;}
   rememberRole(code,'admin');viewAsPlayer=false;
+  // Show admin controls (incl. notifications button) immediately; the pool
+  // listener will confirm adminUid===uid on its next snapshot.
+  isAdmin=true;if(pool&&pool.meta)pool.meta.adminUid=uid;render();
   $('panel').classList.add('hidden');toast('👑 Logged in as admin');bump('Admin changed');
   return true;
 }
@@ -738,17 +745,21 @@ function askNewWeek(){
   };
 }
 $('newWeekBtn').onclick=askNewWeek;
-$('notifyCardBtn').onclick=()=>setNotifyEnabled(!notifyOn(pool));
+$('notifyCardBtn').onclick=()=>{
+  if(viewAsPlayer){viewAsPlayer=false;render();toast('👑 Admin controls back — notifications switch is on the card');return;}
+  setNotifyEnabled(!notifyOn(pool));};
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
   $('home').classList.add('hidden');$('cardLegend').classList.remove('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   $('homeBtn').classList.remove('hidden');$('shareBtn').classList.remove('hidden');$('adminBtn').classList.remove('hidden');
   $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer);
   const effAdmin=isAdmin&&!viewAsPlayer;
-  // Big notifications button: admin controls only — players (and the
-  // admin's player-view preview) never see it.
-  $('notifyBar').classList.toggle('hidden',!effAdmin);
-  if(effAdmin)renderNotifyBtn();
+  // Big notifications button: every device that IS admin sees it — including
+  // player-view preview (button then offers the way back to admin controls),
+  // so an admin can never be left wondering where the bell went. Players
+  // who are not admin never see it.
+  $('notifyBar').classList.toggle('hidden',!isAdmin);
+  if(isAdmin)renderNotifyBtn();
   $('bar').classList.toggle('hidden',!effAdmin);
   syncBarH();
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
@@ -757,7 +768,7 @@ function render(){
     (pool.meta.weekEndsAt
       ?(weekEnded(pool)?' · 🏁 week ended '+fmtWeekEnd(pool.meta.weekEndsAt)
         :' · week ends '+fmtWeekEnd(pool.meta.weekEndsAt))
-      :' · no week-end date set');
+      :' · no week-end date set')+' · '+BUILD;
   $('role').textContent=isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
   const mine=pool.players&&pool.players[uid];
   $('myNameBtn').classList.remove('hidden');
@@ -1068,5 +1079,17 @@ $('zoomFit').onclick=()=>{
     if(Date.now()<pinchSuppressUntil){e.stopPropagation();e.preventDefault();}
   },true);
 })();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker'in navigator){
+  // Auto-update: check for a newer app version on every open, and reload
+  // once when a new service worker takes over, so installed phones don't
+  // sit on an old build (missing-button bug, Dec 14 2026).
+  let swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloaded)return;swReloaded=true;
+    try{if(sessionStorage.getItem('poolSwReload'))return;
+      sessionStorage.setItem('poolSwReload','1');}catch(e){}
+    location.reload();});
+  navigator.serviceWorker.register('/sw.js')
+    .then(reg=>{try{reg.update();}catch(e){}}).catch(()=>{});
+}
 </script></body></html>
