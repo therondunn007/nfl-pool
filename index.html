@@ -27,6 +27,11 @@ td.cell{cursor:pointer;font-weight:800;font-size:18px;user-select:none}
 .hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;z-index:9}
 small{opacity:.8}
+.rolebox{border:2px solid #ccc;border-radius:12px;padding:12px;margin:10px 0}
+.rolebox.player{border-color:#15803d;background:#f0fdf4}
+.rolebox.admin{border-color:#b45309;background:#fffbeb}
+.warn{color:#92400e;font-weight:700}
+.linkbox{word-break:break-all;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13px}
 </style></head><body>
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
 <span style="flex:1"></span><span id="role" class="sub"></span>
@@ -37,11 +42,17 @@ small{opacity:.8}
 <h2>Start a pool</h2>
 <div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
 <input id="buyIn" placeholder="Buy-in (e.g. $7)" value="$7"></div>
+<div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
+<p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
 <div class="row"><button id="createBtn">Create pool (you're admin)</button></div>
-<hr><h3>Join a pool</h3>
+<hr><h3>👀 Join as player</h3>
 <div class="row"><input id="joinCode" placeholder="Pool code" style="text-transform:uppercase">
-<button id="joinBtn">Join</button></div>
-<p><small>Everyone with the link/code watches live. Only the admin edits.</small></p>
+<button id="joinBtn">Join as player</button></div>
+<p><small>Player link/code = watch live, read-only. It never makes you admin.</small></p>
+<hr><h3>👑 Join as admin</h3>
+<div class="row"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
+<button id="joinAdminBtn" class="ghost">Claim admin</button></div>
+<p><small>Everyone gets the same link/QR. On opening, each person chooses player or admin — admin needs the pool's admin code. Logging in as admin makes the previous admin device a player.</small></p>
 </div>
 
 <div id="wrap" class="hidden"><table id="grid"></table></div>
@@ -75,6 +86,29 @@ const FIREBASE_CONFIG={
 const PUSH_VAPID_KEY='BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI';
 firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
+let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='';
+/*ROLE-HELPERS-START*/
+// ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
+// continue as player (watch-only) or log in as admin with the pool admin code
+// (meta.passCode, set at creation, changeable / pass-off by giving it out).
+function poolUrl(c){return location.origin+location.pathname+'?pool='+c;}
+function normAdminCode(s){return String(s||'').trim().toUpperCase();}
+function adminCodeMatches(p,entered){
+  const want=normAdminCode(entered);
+  return !!(want&&p&&p.meta&&p.meta.passCode&&want===normAdminCode(p.meta.passCode));
+}
+// What to do when this device opens the pool, given its remembered choice.
+// 'admin' = this device is the admin device | 'player' = remembered player |
+// 'ask' = first open here, or admin moved to another device since.
+function roleOnOpen(p,myUid,remembered){
+  if(p&&p.meta&&p.meta.adminUid===myUid)return 'admin';
+  if(remembered==='player')return 'player';
+  return 'ask';
+}
+/*ROLE-HELPERS-END*/
+function rememberedRole(c){try{return localStorage.getItem('poolRole:'+c)||'';}catch(e){return '';}}
+function rememberRole(c,r){try{localStorage.setItem('poolRole:'+c,r);}catch(e){}}
+function genCode(n){return Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');}
 const $=id=>document.getElementById(id);
 const COLORS=['pink','purple','yellow','green','red','blue'];
 const DEFAULT_GAMES=['MIN-NE','TB-BAL','NO-CAR','ATL-CLE','TEN-DET','CHI-MIA','DEN-NYJ','IND-PHI','HOU-WAS','KC-CIN','LAC-LVR','NYG-SEA','LAR-SF','BUF-GB','PIT-JAX mon'];
@@ -82,36 +116,75 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden'
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;init();});
 function init(){
-  const q=new URLSearchParams(location.search); code=(q.get('pool')||localStorage.getItem('poolCode')||'').toUpperCase();
-  if(code) openPool(code); else $('home').classList.remove('hidden');
-  maybeAskNotify();
+  const q=new URLSearchParams(location.search);
+  code=(q.get('pool')||localStorage.getItem('poolCode')||'').toUpperCase();
+  $('adminCodeIn').value=genCode(6);
+  if(code) openPool(code); else {$('home').classList.remove('hidden');maybeAskNotify();}
 }
 $('createBtn').onclick=async()=>{
-  code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+  const adminCode=normAdminCode($('adminCodeIn').value);
+  if(adminCode.length<4)return toast('Set an admin code (4+ characters)');
+  code=genCode(4);
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});
+  await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});
+  rememberRole(code,'admin');joinIntent='admin';
   openPool(code); toast('Pool '+code+' created — you are admin');
 };
-$('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c)openPool(c);};
+$('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!c)return;rememberRole(c,'player');joinIntent='player';openPool(c);};
+$('joinAdminBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();
+  if(!c)return toast('Enter the pool code first');
+  if(!normAdminCode($('joinAdminCode').value))return toast('Enter the admin code');
+  joinIntent='admin-login';openPool(c);};
 function openPool(c){
   code=c; localStorage.setItem('poolCode',c);
   history.replaceState(null,'','?pool='+c);
-  db.ref('nflPools/'+c+'/watchers/'+uid).set(true);
+  roleAsked=false;watcherSet=false;viewAsPlayer=false;
+  db.ref('nflPools/'+c).off();
   db.ref('nflPools/'+c).on('value',s=>{
     pool=s.val();
-    if(!pool){toast('No pool with code '+c);$('home').classList.remove('hidden');return;}
-    isAdmin=pool.meta&&pool.meta.adminUid===uid;
+    if(!pool||!pool.meta){toast('No pool with code '+c);$('home').classList.remove('hidden');return;}
+    if(!watcherSet){watcherSet=true;db.ref('nflPools/'+c+'/watchers/'+uid).set(true);}
+    isAdmin=pool.meta.adminUid===uid;
+    if(isAdmin)rememberRole(c,'admin');
     render();
+    if(joinIntent==='admin-login'&&!roleAsked){roleAsked=true;
+      loginAsAdmin($('joinAdminCode').value).then(ok=>{if(!ok)askRole();});}
+    else if(!roleAsked&&roleOnOpen(pool,uid,rememberedRole(c))==='ask'){roleAsked=true;askRole();}
+    else if(!roleAsked){roleAsked=true;maybeAskNotify();}
   });
+}
+// Opening choice: same link for everyone — player, or admin with the code.
+function askRole(){
+  panel('<h3>🏈 Pool '+esc(code)+'</h3>'+
+  '<div class="rolebox player"><h3>👀 Continue as player</h3><p>Watch the grid update live. Read-only — you can\'t change anything.</p>'+
+  '<div class="row"><button id="asPlayer">Continue as player</button></div></div>'+
+  '<div class="rolebox admin"><h3>👑 Log in as admin</h3><p>Full control of teams, games, grid and highlights. Needs the pool\'s admin code.</p>'+
+  '<div class="row"><input id="roleAdminCode" placeholder="Admin code" style="text-transform:uppercase"><button id="asAdmin">Log in as admin</button></div></div>');
+  $('asPlayer').onclick=()=>{rememberRole(code,'player');$('panel').classList.add('hidden');toast('👀 Player — watching live');maybeAskNotify();};
+  $('asAdmin').onclick=()=>loginAsAdmin($('roleAdminCode').value);
+}
+async function loginAsAdmin(entered){
+  if(isAdmin){rememberRole(code,'admin');$('panel').classList.add('hidden');toast('👑 You are admin');return true;}
+  if(!adminCodeMatches(pool,entered)){toast(pool&&pool.meta&&pool.meta.passCode?'Wrong admin code':'No admin code set on this pool yet — current admin sets one under Admin');return false;}
+  const want=normAdminCode(entered);
+  try{
+    // Code stays valid (it's the pool admin password / pass-off code);
+    // current admin can change it anytime to lock the old one out.
+    await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,claimCode:want});
+  }catch(e){toast('Admin login failed — try again');return false;}
+  rememberRole(code,'admin');viewAsPlayer=false;
+  $('panel').classList.add('hidden');toast('👑 Logged in as admin');bump('Admin changed');
+  return true;
 }
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
   $('home').classList.add('hidden');$('wrap').classList.remove('hidden');
-  $('bar').classList.toggle('hidden',!isAdmin);
+  const effAdmin=isAdmin&&!viewAsPlayer;
+  $('bar').classList.toggle('hidden',!effAdmin);
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
   $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live';
-  $('role').textContent=isAdmin?'👑 Admin':'👀 Watching live';
+  $('role').textContent=isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
   const games=sorted(pool.games),teams=sorted(pool.teams),cells=pool.cells||{};
   let h='<tr><th class="pts">Pts</th>'+games.map(([gid,g])=>'<th data-game="'+gid+'">'+esc(g.name)+'</th>').join('')+'<th class="team">Team</th></tr>';
   for(const[tid,t]of teams){
@@ -121,7 +194,7 @@ function render(){
     h+='<td class="team" data-team="'+tid+'">'+esc(t.name)+'</td></tr>';
   }
   $('grid').innerHTML=h;
-  if(!isAdmin)return;
+  if(!effAdmin)return;
   document.querySelectorAll('[data-cell]').forEach(el=>el.onclick=()=>{
     const k=el.dataset.cell,cur=(pool.cells||{})[k]||{};
     if(hlColor!==null){updateCell(k,{hl:cur.hl===hlColor?'':hlColor});}
@@ -167,27 +240,39 @@ $('hlMode').onclick=()=>{
   }else{hlColor=null;sw.classList.add('hidden');$('modeLbl').textContent='Tap cell: X → O → blank';$('hlMode').textContent='Highlight mode';}
 };
 $('shareBtn').onclick=()=>{
-  const url=location.origin+location.pathname+(code?'?pool='+code:'');
-  panel('<h3>Share this pool</h3><p>Code: <b>'+esc(code||'—')+'</b></p><p style="word-break:break-all">'+esc(url)+'</p>'+
-  '<img alt="QR code" width="220" height="220" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url)+'">'+
-  '<div class="row"><button id="copyBtn">Copy link</button></div>');
+  if(!code||!pool)return toast('Open a pool first');
+  const url=poolUrl(code);
+  panel('<h3>Share this pool — one link for everyone</h3>'+
+  '<p>Pool code: <b>'+esc(code)+'</b></p><div class="linkbox">'+esc(url)+'</div>'+
+  '<p><small>Everyone opening it chooses: 👀 continue as player (watch-only), or 👑 log in as admin with the admin code. '+
+  '<span class="warn">Share the link/QR freely — keep the admin code private.</span></small></p>'+
+  '<img alt="QR code for this pool" width="220" height="220" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url)+'">'+
+  '<div class="row"><button id="copyBtn">Copy link</button>'+(navigator.share?'<button class="ghost" id="shareGo">Share…</button>':'')+'</div>');
   $('copyBtn').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(url).then(()=>toast('Link copied'));
+  const sg=$('shareGo');if(sg)sg.onclick=()=>navigator.share({title:'NFL Pool '+code,text:'NFL Pool — open and continue as player, or log in as admin with the admin code.',url}).catch(()=>{});
 };
 $('adminBtn').onclick=()=>{
-  if(!code)return toast('Open a pool first');
+  if(!code||!pool)return toast('Open a pool first');
   if(isAdmin){
-    const pass=Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
-    db.ref('nflPools/'+code+'/meta/passCode').set(pass);
-    panel('<h3>👑 You are admin</h3><p>To hand admin to another player, give them this code:</p><h2>'+pass+'</h2><p><small>They tap Admin on their phone and enter it. You become a watcher.</small></p>');
+    const cur=pool.meta.passCode||'';
+    panel('<h3>👑 You are admin</h3>'+
+    (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
+        :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
+    '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
+    '<div class="row"><button class="ghost" id="dropPlayer">'+(viewAsPlayer?'👑 Back to admin controls':'👀 Drop to player view')+'</button></div>');
+    $('setAdminCode').onclick=async()=>{
+      const v=normAdminCode($('newAdminCode').value);
+      if(v.length<4)return toast('Admin code needs 4+ characters');
+      await db.ref('nflPools/'+code+'/meta/passCode').set(v);
+      toast('Admin code saved: '+v);bump('Admin code changed');};
+    $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
+      toast(viewAsPlayer?'👀 Player view — read-only':'👑 Admin controls back');};
   }else{
-    panel('<h3>Become admin</h3><div class="row"><input id="passIn" placeholder="Admin pass code" style="text-transform:uppercase"><button id="passGo">Take admin</button></div>');
-    $('passGo').onclick=async()=>{
-      const want=($('passIn').value||'').trim().toUpperCase();
-      if(want&&pool.meta.passCode&&want===pool.meta.passCode){
-        await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,passCode:'',claimCode:want});
-        $('panel').classList.add('hidden');toast('You are admin now');bump('Admin changed');
-      }else toast('Wrong code');
-    };
+    panel('<h3>👀 You are a player</h3><p>Watching live, read-only.</p>'+
+    '<div class="rolebox admin"><h3>👑 Log in as admin</h3>'+
+    '<div class="row"><input id="passIn" placeholder="Admin code" style="text-transform:uppercase"><button id="passGo">Log in as admin</button></div>'+
+    '<p><small>The current admin gives you the code. Logging in makes their device a player.</small></p></div>');
+    $('passGo').onclick=()=>loginAsAdmin($('passIn').value);
   }
 };
 function maybeAskNotify(){
