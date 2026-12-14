@@ -43,6 +43,9 @@ td.cell{font-weight:800;font-size:18px;user-select:none}
 #notifyCardBtn.notify-off{background:#f5c542;color:#111;border:2px solid #fde68a}
 #notifyCardBtn.notify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
 #notifyCardBtn:disabled{opacity:.55;cursor:wait}
+#myPushBar{flex:none;display:flex;gap:8px;align-items:center;padding:0 12px 8px;font-size:13px}
+#myPushBar span{flex:1;min-width:0}
+#myPushBtn{flex:none;padding:7px 10px;border-radius:9px;font-size:13px}
 tr.paid-row td{background:#dcfce7}
 tr.unpaid-row td{background:#fee2e2}
 tr.paid-row td.team,tr.paid-row td.pts{background:#bbf7d0}
@@ -153,6 +156,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <span class="legend-item"><span class="legend-swatch legend-loss" aria-hidden="true"></span>Losses</span>
 </div>
 
+<div id="myPushBar" class="hidden"><span id="myPushLbl">🔔 My notifications: checking…</span><button id="myPushBtn" class="ghost">Enable / test</button></div>
 <div id="wrap" class="hidden"><table id="grid"></table></div>
 
 <div id="bar" class="hidden">
@@ -188,7 +192,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-14b · 🔔 button';
+const BUILD='build 2026-12-14c · 🔔 push fix';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -213,15 +217,18 @@ async function setNotifyEnabled(turnOn){
   if(!isAdmin||viewAsPlayer)return toast('Admin only — back to admin controls first');
   if(notifyBusy||!code||!pool)return;
   notifyBusy=true;renderNotifyBtn();
-  try{await db.ref('nflPools/'+code+'/meta/notifyEnabled').set(turnOn);}
+  try{await db.ref('nflPools/'+code+'/meta/notifyEnabled').set(turnOn);
+    // Read back: prove the flip actually landed in Firebase, no silent no-op.
+    const back=await db.ref('nflPools/'+code+'/meta/notifyEnabled').get();
+    if(back.val()!==turnOn)throw new Error('readback mismatch');}
   catch(e){notifyBusy=false;renderNotifyBtn();
-    return toast('Could not change notifications — try again');}
+    return toast('Could not change notifications — not saved, try again');}
   if(pool&&pool.meta)pool.meta.notifyEnabled=turnOn;
   notifyBusy=false;
   $('panel').classList.add('hidden');render();
-  if(turnOn){toast('🔔 Push notifications on — everybody gets the card-is-ready buzz');
-    bump('Card is ready — '+(pool.meta.week||'new card'),true);}
-  else toast('🔕 Push notifications off — setup edits stay quiet');
+  if(turnOn){toast('🔔 Notifications ON saved — sending card-is-ready push…');
+    bump('Card is ready — '+(pool.meta.week||'new card'),true,true);}
+  else toast('🔕 Notifications OFF saved — setup edits stay quiet');
 }
 let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null,poolWasOpen=false;
 /*ROLE-HELPERS-START*/
@@ -413,7 +420,7 @@ function goHome(prefill){
   pool=null;code=null;isAdmin=false;rosterOpen=false;joinIntent='';
   try{localStorage.removeItem('poolCode');}catch(e){}
   history.replaceState(null,'',location.pathname);
-  $('wrap').classList.add('hidden');$('cardLegend').classList.add('hidden');$('notifyBar').classList.add('hidden');$('bar').classList.add('hidden');
+  $('wrap').classList.add('hidden');$('cardLegend').classList.add('hidden');$('notifyBar').classList.add('hidden');$('myPushBar').classList.add('hidden');$('bar').classList.add('hidden');
   $('zoomCtl').classList.add('hidden');$('myNameBtn').classList.add('hidden');
   $('homeBtn').classList.add('hidden');$('shareBtn').classList.add('hidden');$('adminBtn').classList.add('hidden');
   $('panel').classList.add('hidden');
@@ -750,7 +757,7 @@ $('notifyCardBtn').onclick=()=>{
   setNotifyEnabled(!notifyOn(pool));};
 function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));}
 function render(){
-  $('home').classList.add('hidden');$('cardLegend').classList.remove('hidden');$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
+  $('home').classList.add('hidden');$('cardLegend').classList.remove('hidden');$('myPushBar').classList.remove('hidden');renderMyPush();$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   $('homeBtn').classList.remove('hidden');$('shareBtn').classList.remove('hidden');$('adminBtn').classList.remove('hidden');
   $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer);
   const effAdmin=isAdmin&&!viewAsPlayer;
@@ -799,13 +806,18 @@ function render(){
   document.querySelectorAll('[data-pts]').forEach(el=>el.onclick=()=>editRow(el.dataset.pts));
 }
 let bumpTimer=null,bumpMsg=null;
-function bump(msg,immediate){
+function bump(msg,immediate,verbose){
   if(msg)bumpMsg=msg;
   const send=()=>{bumpTimer=null;const m=bumpMsg;bumpMsg=null;
     if(!code)return;
     db.ref('nflPools/'+code+'/meta/updated').set(Date.now()).catch(()=>{});
     if(m&&notifyOn(pool))fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({pool:code,fromUid:uid,message:m})}).catch(()=>{});};
+      body:JSON.stringify({pool:code,fromUid:uid,message:m})})
+      .then(r=>r.json()).then(j=>{
+        if(j&&j.error)toast('🔕 Push failed: '+j.error);
+        else if(j&&j.sent===0)toast('🔕 Push sent to 0 phones — '+(j.reason||'nobody registered yet'));
+        else if(j&&(j.failed||verbose))toast('🔔 Push sent to '+j.sent+' phone(s)'+(j.failed?', '+j.failed+' failed':' ✓'));})
+      .catch(()=>toast('🔕 Push could not be sent — check connection'));};
   if(immediate){if(bumpTimer)clearTimeout(bumpTimer);send();return;}
   if(bumpTimer)clearTimeout(bumpTimer);
   bumpTimer=setTimeout(send,3000);
@@ -966,6 +978,7 @@ $('adminBtn').onclick=()=>{
     '<div class="row"><button id="notifyToggle" style="flex:1;min-width:0"'+(viewAsPlayer?' disabled':'')+'>'+
     (notifyOn(pool)?'🔕 Turn push notifications off':'🔔 Push notifications: Off — turn on when card is ready')+
     '</button></div>'+
+    '<div class="row"><button id="notifyTest" class="ghost" style="flex:1;min-width:0">📣 Send test push to everybody</button></div>'+
     '<div class="row"><button id="adminRoster">👥 Who\'s in / Paid</button>'+
     (viewAsPlayer?'':'<button id="adminNewWeek">🆕 New Week</button>')+'</div>'+
     '<div class="row"><button class="ghost" id="dropPlayer">'+(viewAsPlayer?'👑 Back to admin controls':'👀 Drop to player view')+'</button></div>'+
@@ -999,6 +1012,15 @@ $('adminBtn').onclick=()=>{
       await db.ref('nflPools/'+code+'/meta/description').set(normName($('adminDesc').value).slice(0,120));
       toast('Description saved');bump(null);};
     $('notifyToggle').onclick=()=>setNotifyEnabled(!notifyOn(pool));
+    $('notifyTest').onclick=async()=>{
+      toast('📣 Sending test push…');
+      try{const r=await fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({pool:code,fromUid:uid,type:'test',message:'Test push from the admin'})});
+        const j=await r.json();
+        toast(j.error?('Push failed: '+j.error)
+          :'📣 Test push: sent '+j.sent+', failed '+(j.failed||0)+
+           (j.reason?' ('+j.reason+')':'')+' · '+(j.watchers??'?')+' watching, '+(j.tokens??'?')+' phones registered');
+      }catch(e){toast('Push failed — check connection');}};
     $('adminRoster').onclick=()=>showRoster();
     const anw=$('adminNewWeek');if(anw)anw.onclick=askNewWeek;
     $('dropPlayer').onclick=()=>{viewAsPlayer=!viewAsPlayer;$('panel').classList.add('hidden');render();
@@ -1022,18 +1044,72 @@ $('adminBtn').onclick=()=>{
     $('passGo').onclick=()=>loginAsAdmin($('passIn').value);
   }
 };
+/* Push registration (fixed Dec 14, 2026): let the Firebase SDK register
+   /firebase-messaging-sw.js itself (its own push scope), exactly like the
+   card games. Registering it manually at scope '/' collided with the app
+   service worker /sw.js — same scope, so /sw.js (no push handler) took
+   over the registration and closed-app pushes were silently dropped.
+   Also: re-register on every open when permission is already granted
+   (tokens/uids rotate; the old one-shot ask never refreshed), and show
+   foreground pushes as a toast (FCM does not display them itself). */
+let pushRegState='unknown',pushRegBusy=false;
+function renderMyPush(){
+  const l=$('myPushLbl');if(!l)return;
+  const perm=('Notification'in window)?Notification.permission:'unsupported';
+  l.textContent='🔔 My notifications: '+(perm==='unsupported'?'not supported on this browser'
+    :perm==='denied'?'blocked — allow them in browser/site settings'
+    :pushRegState==='on'?'on for this phone ✓'
+    :pushRegState==='working'?'registering…'
+    :perm==='granted'?'allowed — tap Enable / test to finish'
+    :'off — tap Enable / test');
+}
+async function pushRegister(){
+  if(pushRegBusy||!uid||!('Notification'in window)||!('serviceWorker'in navigator))return false;
+  if(Notification.permission!=='granted'){renderMyPush();return false;}
+  pushRegBusy=true;pushRegState='working';renderMyPush();
+  try{
+    const msg=firebase.messaging();
+    if(!msg.__poolOnMessage){msg.__poolOnMessage=true;
+      msg.onMessage(payload=>{
+        const n=(payload&&payload.notification)||{};
+        toast('🔔 '+(n.title||'Pool updated')+(n.body?' — '+n.body:''));});}
+    // No serviceWorkerRegistration: SDK uses its own push scope.
+    const tok=await msg.getToken({vapidKey:PUSH_VAPID_KEY});
+    if(!tok)throw new Error('no token');
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('poolPushToken')||'null');}catch(e){}
+    if(!(saved&&saved.token===tok&&saved.uid===uid)){
+      const ref=db.ref('pushTokens/'+uid).push();
+      await ref.set({token:tok,at:Date.now()});
+      if(saved&&saved.key&&saved.uid===uid)
+        db.ref('pushTokens/'+uid+'/'+saved.key).remove().catch(()=>{});
+      try{localStorage.setItem('poolPushToken',JSON.stringify({key:ref.key,token:tok,uid}));}catch(e){}
+    }
+    pushRegState='on';pushRegBusy=false;renderMyPush();return true;
+  }catch(e){pushRegState='error';pushRegBusy=false;renderMyPush();return false;}
+}
+async function pushEnableAndTest(){
+  if(!('Notification'in window))return toast('Notifications not supported on this browser');
+  let perm=Notification.permission;
+  if(perm==='default')perm=await Notification.requestPermission();
+  if(perm!=='granted'){renderMyPush();
+    return toast(perm==='denied'?'Notifications are blocked — allow them in browser/site settings':'Notifications not allowed');}
+  try{localStorage.setItem('poolNotifyAsked','1');}catch(e){}
+  const ok=await pushRegister();
+  toast(ok?'🔔 Notifications on for this phone — admin changes will buzz you'
+          :'Could not register this phone — close/reopen the app and try again');
+}
 function maybeAskNotify(){
-  if(!('Notification'in window)||localStorage.getItem('poolNotifyAsked'))return;
+  if(!('Notification'in window))return;
+  // Already allowed: silently (re)register every open — token may have
+  // rotated, uid may have changed, old root-scope subscription is dead.
+  if(Notification.permission==='granted'){pushRegister();return;}
+  if(localStorage.getItem('poolNotifyAsked'))return;
   if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
   panel('<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
-  $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');};
-  $('nYes').onclick=async()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');
-    try{const perm=await Notification.requestPermission();if(perm!=='granted')return;
-      const reg=await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-      const tok=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});
-      if(tok)await db.ref('pushTokens/'+uid).set(tok);
-    }catch(e){}};
+  $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');renderMyPush();};
+  $('nYes').onclick=async()=>{$('panel').classList.add('hidden');pushEnableAndTest();};
 }
+$('myPushBtn').onclick=()=>pushEnableAndTest();
 /* Card zoom: pinch or −/+ buttons, Fit = whole card width, % tap = reset.
    CSS zoom scales layout so sticky name column + cell taps keep working.
    Pinch suppresses the click that follows, so admin editing is untouched. */
