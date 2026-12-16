@@ -52,11 +52,13 @@ module.exports = async (req, res) => {
     if (!tokens.length)
       return res.status(200).json({ sent: 0, failed: 0, reason: 'no phones registered',
         watchers: watcherUids.length, tokens: 0 });
+    // Data-only on purpose: a notification payload is auto-displayed by
+    // FCM in the background AND shown again by firebase-messaging-sw.js,
+    // which buzzed players twice for one event. Title/body ride in data;
+    // the service worker shows the single notification.
     const r = await admin.messaging().sendEachForMulticast({ tokens,
-      notification: { title: '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
-        body: bodyText + ' — tap to see the grid.' },
-      data: { pool, url, tag: 'nfl-pool-' + pool },
-      webpush: { fcm_options: { link: url } } });
+      data: { title: '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
+        body: bodyText + ' — tap to see the grid.', pool, url, tag: 'nfl-pool-' + pool } });
     // Prune tokens FCM says are dead so counts stay honest.
     const dead = [];
     r.responses.forEach((resp, i) => {
