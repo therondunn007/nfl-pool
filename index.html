@@ -192,7 +192,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-16b';
+const BUILD='build 2026-12-16c';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -834,10 +834,10 @@ function bump(msg,immediate,verbose){
         else if(j&&(j.failed||verbose))toast('🔔 Push sent to '+j.sent+' phone(s)'+(j.failed?', '+j.failed+' failed':' ✓'));})
       .catch(()=>toast('🔕 Push could not be sent — check connection'));};
   if(immediate){if(bumpTimer)clearTimeout(bumpTimer);send();return;}
-  // Admin edits bundle over a 30s quiet period: each edit resets the timer,
-  // so a burst of changes sends ONE push 30s after the last edit.
+  // Admin edits bundle over a 60s quiet period: each edit resets the timer,
+  // so a burst of changes sends ONE push 60s after the last edit.
   if(bumpTimer)clearTimeout(bumpTimer);
-  bumpTimer=setTimeout(send,30000);
+  bumpTimer=setTimeout(send,60000);
 }
 async function updateCell(k,patch){
   await db.ref('nflPools/'+code+'/cells/'+k).update(patch); bump('Grid updated');
