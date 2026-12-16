@@ -192,7 +192,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-14d';
+const BUILD='build 2026-12-15a';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1063,7 +1063,7 @@ async function pushRegister(){
     const msg=firebase.messaging();
     if(!msg.__poolOnMessage){msg.__poolOnMessage=true;
       msg.onMessage(payload=>{
-        const n=(payload&&payload.notification)||{};
+        const n=(payload&&(payload.notification||payload.data))||{}; /* data-only pushes carry title/body in data */
         toast('🔔 '+(n.title||'Pool updated')+(n.body?' — '+n.body:''));});}
     // No serviceWorkerRegistration: SDK uses its own push scope.
     const tok=await msg.getToken({vapidKey:PUSH_VAPID_KEY});
