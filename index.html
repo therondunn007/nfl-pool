@@ -126,11 +126,11 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <div id="poolList"><p><small>Loading pools…</small></p></div>
 <hr><h2>Start a pool</h2>
 <div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
-<input id="buyIn" placeholder="Buy-in (e.g. $7)" value="$7"></div>
+<input id="buyIn" placeholder="Token buy-in (e.g. 7 token buy-in)" value="7 token buy-in"></div>
 <div class="row"><input id="descIn" placeholder="Description (shown on the pools list)" maxlength="120"></div>
 <div class="row"><label style="flex:1">🏁 Week ends — delete unlocks after this
 <input id="weekEndIn" type="datetime-local" style="width:100%"></label></div>
-<p><small>Confirm when this week is ending (default: Tuesday 3:00 AM, after the Monday night game). The pool can't be deleted until that time passes — so nobody wipes the card mid-week. You can change it later in Week / $.</small></p>
+<p><small>Confirm when this week is ending (default: Tuesday 3:00 AM, after the Monday night game). The pool can't be deleted until that time passes — so nobody wipes the card mid-week. You can change it later in Week / Tokens.</small></p>
 <div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
 <p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
 <p><small>🔕 Push notifications start <b>off</b> while you set the card up — tap the big <b>Notifications OFF</b> button on the card when it's ready, so nobody gets buzzed during setup.</small></p>
@@ -165,7 +165,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <span id="swatches" class="hidden"></span>
 <button class="ghost" id="addTeam">+ Team</button>
 <button class="ghost" id="addGame">+ Game</button>
-<button class="ghost" id="editMeta">Week / $</button>
+<button class="ghost" id="editMeta">Week / Tokens</button>
 <button class="ghost" id="rosterBtn">👥 Who's in / Paid</button>
 <button id="newWeekBtn">🆕 New Week</button>
 </div>
@@ -192,7 +192,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-15a';
+const BUILD='build 2026-12-16a';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -297,7 +297,7 @@ $('createBtn').onclick=async()=>{
   if(!code)return toast('Could not make a pool code — try again');
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:$('buyIn').value||'',description:normName($('descIn').value).slice(0,120),weekEndsAt,notifyEnabled:false,adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:normalizeBuyin($('buyIn').value),description:cleanMoneyText(normName($('descIn').value).slice(0,120)),weekEndsAt,notifyEnabled:false,adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
   rememberRole(code,'admin');joinIntent='admin';
   openPool(code); toast('Pool '+code+' created — push is off — tap the Notifications button on the card when the card is ready');
 };
@@ -327,8 +327,8 @@ function poolListEntries(all){
     .sort((a,b)=>b.updated-a.updated||a.code.localeCompare(b.code));
 }
 function poolDesc(e){
-  return normName(e.description).slice(0,120)||
-    ((e.week||'NFL pool')+(e.buyin?', '+e.buyin+' buy-in':'')+', '+
+  return cleanMoneyText(normName(e.description).slice(0,120))||
+    ((e.week||'NFL pool')+(e.buyin?', '+buyinLabel(e.buyin):'')+', '+
      e.games+' game'+(e.games===1?'':'s')+', '+
      (e.teams+e.players)+' on the card');
 }
@@ -352,7 +352,7 @@ function renderResume(entries){
     '<button id="resumeBtn">↩ Back to pool '+esc(e.code)+
     (e.week?' — '+esc(e.week):'')+
     '<small>'+esc(poolDesc(e))+'</small>'+
-    '<small>'+esc(role)+(e.buyin?' · '+esc(e.buyin)+' buy-in':'')+'</small></button>'+
+    '<small>'+esc(role)+(e.buyin?' · '+esc(buyinLabel(e.buyin)):'')+'</small></button>'+
     '<div class="resume-actions">'+
     '<button id="resumeChange">Choose another pool ↓</button>'+
     '<button id="resumeDismiss">✕ Not this pool</button></div>';
@@ -376,18 +376,18 @@ function renderPoolList(all){
     const delNote=e.adminUid!==uid?''
       :(e.ended?' · 🏁 week ended '+fmtWeekEnd(e.weekEndsAt)+' — delete unlocked'
         :e.weekEndsAt?' · delete unlocks '+fmtWeekEnd(e.weekEndsAt)
-        :' · no week-end date set — set it in Week / $ to unlock delete');
+        :' · no week-end date set — set it in Week / Tokens to unlock delete');
     const when=e.updated?new Date(e.updated).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
     const desc=poolDesc(e);
     return '<div class="pool-row"><div class="who"><b>Pool '+esc(e.code)+
       (e.week?' — '+esc(e.week):'')+'</b><small>'+esc(desc)+'</small><small>'+
-      (e.buyin?esc(e.buyin)+' buy-in · ':'')+
+      (e.buyin?esc(buyinLabel(e.buyin))+' · ':'')+
       e.teams+' team'+(e.teams===1?'':'s')+' · '+
       e.players+' player'+(e.players===1?'':'s')+' · '+
       e.games+' game'+(e.games===1?'':'s')+badge+delNote+
       (when?' · updated '+esc(when):'')+'</small></div>'+
       (e.adminUid===uid?'<button class="ghost-danger" data-del-pool="'+esc(e.code)+'"'+
-        (e.ended?'':' disabled title="'+(e.weekEndsAt?'Delete unlocks '+fmtWeekEnd(e.weekEndsAt):'Set the week-end date in Week / $ first')+'" style="opacity:.4"')+
+        (e.ended?'':' disabled title="'+(e.weekEndsAt?'Delete unlocks '+fmtWeekEnd(e.weekEndsAt):'Set the week-end date in Week / Tokens first')+'" style="opacity:.4"')+
         ' aria-label="Delete pool '+esc(e.code)+'">🗑</button>':'')+
       '<button data-join-pool="'+esc(e.code)+'">Join</button></div>';
   }).join('');
@@ -437,7 +437,7 @@ $('homeBtn').onclick=()=>goHome(code);
 // confirms when the week ends (meta.weekEndsAt, default Tuesday 3:00 AM
 // after the Monday night game); delete unlocks only once that time passes.
 // Pools with no date (created before this) stay locked until the admin sets
-// one in Week / $. New Week rolls the end date +7 days (editable) and is
+// one in Week / Tokens. New Week rolls the end date +7 days (editable) and is
 // NEVER blocked by the delete lock. Strong confirm: type the pool code.
 function defaultWeekEnd(now){
   const d=new Date(now||Date.now());
@@ -477,9 +477,9 @@ function askDeletePool(c,info){
     '<p class="warn">Not yet — '+(week?esc(week):'this week')+' isn\'t finished.</p>'+
     (weekEndsAt
       ?'<p>Delete unlocks <b>'+esc(fmtWeekEnd(weekEndsAt))+'</b>, when the week ends. '+
-       'If that time is wrong, the admin can change it in <b>Week / $</b>.</p>'
+       'If that time is wrong, the admin can change it in <b>Week / Tokens</b>.</p>'
       :'<p>No week-end date is set on this pool yet, so delete stays locked. '+
-       'Open the pool → <b>Week / $</b> and set when the week ends; '+
+       'Open the pool → <b>Week / Tokens</b> and set when the week ends; '+
        'delete unlocks once that time passes.</p>')+
     '<p><small>New Week is never blocked by this — you can always clear the card and start the next week.</small></p>');
     return;
@@ -487,7 +487,7 @@ function askDeletePool(c,info){
   const counts=(info.teams!==undefined)
     ?'<p>'+info.teams+' team'+(info.teams===1?'':'s')+' · '+info.players+' player'+
      (info.players===1?'':'s')+' · '+info.games+' game'+(info.games===1?'':'s')+
-     (buyin?' · '+esc(buyin)+' buy-in':'')+'</p>':'';
+     (buyin?' · '+esc(buyinLabel(buyin)):'')+'</p>':'';
   panel('<h3>🗑 Delete pool '+esc(c)+(week?' — '+esc(week):'')+'?</h3>'+
   '<p>🏁 Week ended '+esc(fmtWeekEnd(weekEndsAt))+' — delete is unlocked.</p>'+counts+
   '<p class="warn">This deletes the pool for everybody — grid, players, points, paid marks, '+
@@ -675,6 +675,21 @@ function paidSummary(entries){
   return{total:entries.length,paid,unpaid:entries.length-paid};
 }
 function buyinAmount(s){const m=String(s||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):null;}
+// Tokens, not dollars (Theron, Dec 16 2026): legacy pools store buyin like
+// a dollar amount; display converts to "3 token buy-in" without touching
+// Firebase data. New/edited buy-ins store the token wording. Math parses
+// the number either way.
+function fmtAmount(n){return String(Math.round(n*100)/100);}
+function buyinLabel(s){const amt=buyinAmount(s);
+  if(amt!==null)return fmtAmount(amt)+' token buy-in';
+  return String(s||'').replace(/\$/g,'').trim();}
+function normalizeBuyin(s){const amt=buyinAmount(s);
+  if(amt!==null)return fmtAmount(amt)+' token buy-in';
+  return String(s||'').replace(/\$/g,'').trim();}
+function tokensLabel(n){return fmtAmount(n)+(n===1?' token':' tokens');}
+function cleanMoneyText(s){return String(s||'')
+  .replace(/\$\s*(\d+(?:\.\d+)?)/g,(m,n)=>fmtAmount(parseFloat(n))+(parseFloat(n)===1?' token':' tokens'))
+  .replace(/\$/g,'');}
 /*ROSTER-END*/
 /*NEW-WEEK-START*/
 // New Week: same pool/link, fresh card. Clears every square (X/O picks and
@@ -720,8 +735,8 @@ function askNewWeek(){
   '<p><b>Clears:</b> every square — all X/O picks and highlights.</p>'+
   '<div class="row"><label><input type="checkbox" id="nwPaid" checked> Reset paid → not paid (new buy-in)</label></div>'+
   '<div class="row"><label><input type="checkbox" id="nwPoints" checked> Reset points to blank</label></div>'+
-  '<p><b>Keeps:</b> everybody on the card (players + teams), the games across the top, buy-in'+
-  (pool.meta.buyin?' ('+esc(pool.meta.buyin)+')':'')+', admin code and this same pool link/QR. '+
+  '<p><b>Keeps:</b> everybody on the card (players + teams), the games across the top'+
+  (pool.meta.buyin?', '+esc(buyinLabel(pool.meta.buyin)):'')+', admin code and this same pool link/QR. '+
   'Edit the matchups after if they change.</p>'+
   '<div class="row"><label>New week&nbsp;<input id="nwWeek" value="'+esc(bumpWeekLabel(curWeek))+'"></label></div>'+
   '<div class="row"><label style="flex:1">🏁 New week ends — delete unlocks after this'+
@@ -770,7 +785,7 @@ function render(){
   $('bar').classList.toggle('hidden',!effAdmin);
   syncBarH();
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
-  $('subtitle').textContent=(pool.meta.buyin?pool.meta.buyin+' buy-in · ':'')+'Pool '+code+' · live'+
+  $('subtitle').textContent=(pool.meta.buyin?buyinLabel(pool.meta.buyin)+' · ':'')+'Pool '+code+' · live'+
     (isAdmin&&!notifyOn(pool)?' · 🔕 push off':'')+
     (pool.meta.weekEndsAt
       ?(weekEnded(pool)?' · 🏁 week ended '+fmtWeekEnd(pool.meta.weekEndsAt)
@@ -840,7 +855,7 @@ function rosterHtml(){
   let h='<h3>👥 Who\'s in / Paid</h3>'+
   '<p><b>'+sum.total+'</b> on the card · <span style="color:#15803d"><b>'+sum.paid+' paid</b></span> · '+
   '<span style="color:#dc2626"><b>'+sum.unpaid+' not paid</b></span>'+
-  (amt!==null?' · collected <b>$'+(amt*sum.paid).toFixed(amt%1?2:0)+'</b> of $'+(amt*sum.total).toFixed(amt%1?2:0):'')+
+  (amt!==null?' · collected <b>'+tokensLabel(amt*sum.paid)+'</b> of '+tokensLabel(amt*sum.total):'')+
   '</p><p><small>Green = paid, red = unpaid, yellow highlight = losses — on the grid too, for everybody. Tap a button to flip it. '+
   watching+' device'+(watching===1?'':'s')+' watching.</small></p>';
   for(const e of entries){
@@ -921,8 +936,8 @@ $('addGame').onclick=async()=>{if(!pool)return;const id='g'+Date.now();
   const ord=Math.max(-1,...Object.values(pool.games||{}).map(g=>g.order||0))+1;
   await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:ord});bump('Game added');};
 $('editMeta').onclick=()=>{const origEnd=pool.meta.weekEndsAt||null;
-  panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Buy-in <input id="mb" placeholder="$7" value="'+esc(pool.meta.buyin)+'"></label></div>'+
-  '<div class="row"><label style="flex:1">Description on pools list <input id="mdesc" maxlength="120" placeholder="e.g. Sunday crew, $7 a week" value="'+esc(pool.meta.description||'')+'" style="width:100%"></label></div>'+
+  panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Token buy-in <input id="mb" placeholder="7 token buy-in" value="'+esc(buyinLabel(pool.meta.buyin))+'"></label></div>'+
+  '<div class="row"><label style="flex:1">Description on pools list <input id="mdesc" maxlength="120" placeholder="e.g. Sunday crew, 7 tokens a week" value="'+esc(cleanMoneyText(pool.meta.description||''))+'" style="width:100%"></label></div>'+
   '<p><small>Blank = the list shows an auto-summary (week, buy-in, games, people on the card).</small></p>'+
   '<div class="row"><label style="flex:1">🏁 Week ends — delete unlocks after this'+
   '<input id="mend" type="datetime-local" style="width:100%" value="'+(origEnd?toLocalInput(origEnd):toLocalInput(defaultWeekEnd()))+'"></label></div>'+
@@ -936,7 +951,7 @@ $('editMeta').onclick=()=>{const origEnd=pool.meta.weekEndsAt||null;
     if(!weekEndsAt)return toast('Set when the week ends — delete stays locked without it');
     if(weekEndsAt<=Date.now()&&weekEndsAt!==origEnd)
       return toast('Week end is in the past — pick when this week actually ends');
-    await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:$('mb').value,description:normName($('mdesc').value).slice(0,120),weekEndsAt});
+    await db.ref('nflPools/'+code+'/meta').update({week:$('mw').value,buyin:normalizeBuyin($('mb').value),description:cleanMoneyText(normName($('mdesc').value)).slice(0,120),weekEndsAt});
     $('panel').classList.add('hidden');bump('Pool setup updated');};};
 $('hlMode').onclick=()=>{
   const sw=$('swatches');
@@ -969,7 +984,7 @@ $('adminBtn').onclick=()=>{
     (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
         :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
     '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
-    '<div class="row"><input id="adminDesc" maxlength="120" placeholder="Description on pools list" value="'+esc(pool.meta.description||'')+'"><button id="saveDesc">Save description</button></div>'+
+    '<div class="row"><input id="adminDesc" maxlength="120" placeholder="Description on pools list" value="'+esc(cleanMoneyText(pool.meta.description||''))+'"><button id="saveDesc">Save description</button></div>'+
     '<p><small>Shown on the pools list before anyone joins. Blank = auto-summary.</small></p>'+
     '<hr><h3>🔔 Push notifications</h3>'+
     (notifyOn(pool)
@@ -987,16 +1002,16 @@ $('adminBtn').onclick=()=>{
        esc(fmtWeekEnd(pool.meta.weekEndsAt))+'.</b> '+
        (weekEnded(pool)?'Delete is unlocked below.'
          :'Delete unlocks then — the pool can\'t be deleted mid-week.')+
-       ' Change the time in <b>Week / $</b>.</p>'
+       ' Change the time in <b>Week / Tokens</b>.</p>'
       :'<p class="warn">No week-end date set on this pool yet.</p>'+
-       '<p>Delete stays locked until you set when the week ends in <b>Week / $</b> '+
+       '<p>Delete stays locked until you set when the week ends in <b>Week / Tokens</b> '+
        'and that time passes.</p>')+
     '<hr><h3>🗑 Delete this pool</h3>'+
     (weekEnded(pool)
       ?'<p>Deletes the pool for everybody — grid, players, points, paid marks. Can\'t be undone.</p>'
       :'<p><small>Locked '+(pool.meta.weekEndsAt
           ?'until '+esc(fmtWeekEnd(pool.meta.weekEndsAt))
-          :'until a week-end date is set in Week / $ and passes')+
+          :'until a week-end date is set in Week / Tokens and passes')+
        '. New Week is never blocked by this lock.</small></p>')+
     '<div class="row"><button class="danger" id="delPoolBtn"'+
     (weekEnded(pool)&&!viewAsPlayer?'':' disabled')+'>🗑 Delete pool '+esc(code)+
@@ -1008,7 +1023,7 @@ $('adminBtn').onclick=()=>{
       await db.ref('nflPools/'+code+'/meta/passCode').set(v);
       toast('Admin code saved: '+v);bump(null);};
     $('saveDesc').onclick=async()=>{
-      await db.ref('nflPools/'+code+'/meta/description').set(normName($('adminDesc').value).slice(0,120));
+      await db.ref('nflPools/'+code+'/meta/description').set(cleanMoneyText(normName($('adminDesc').value).slice(0,120)));
       toast('Description saved');bump(null);};
     $('notifyToggle').onclick=()=>setNotifyEnabled(!notifyOn(pool));
     $('adminRoster').onclick=()=>showRoster();
@@ -1020,7 +1035,7 @@ $('adminBtn').onclick=()=>{
       if(viewAsPlayer)return toast('Admin only — back to admin controls first');
       if(!weekEnded(pool))return toast(pool.meta.weekEndsAt
         ?'Locked until '+fmtWeekEnd(pool.meta.weekEndsAt)
-        :'Locked — set the week-end date in Week / $ first');
+        :'Locked — set the week-end date in Week / Tokens first');
       askDeletePool(code,{week:pool.meta.week||'',buyin:pool.meta.buyin||'',
         teams:Object.keys(pool.teams||{}).length,
         players:Object.keys(pool.players||{}).length,
