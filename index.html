@@ -116,19 +116,21 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 .hr-card{max-width:none;margin:12px 0}
 #hrView .pot{font-size:28px;font-weight:900;color:#b45309}
 #hrView .track{background:#fef3c7;color:#111;border-radius:16px;padding:10px;overflow:hidden}
-#hrView .lane{display:grid;grid-template-columns:34px 1fr 44px;align-items:center;gap:6px;margin:8px 0}
-#hrView .lane .suit{font-size:26px;text-align:center}#hrView .red{color:#dc2626}#hrView .black{color:#111}
-#hrView .rail{position:relative;height:54px;background:repeating-linear-gradient(90deg,#fff8 0 2px,transparent 2px calc(100%/12)),linear-gradient(#d6a35c,#b97f35);border:2px solid #7c4a12;border-radius:10px}
+#hrView .lane{display:grid;grid-template-columns:38px 1fr 56px;align-items:center;gap:6px;margin:4px 0}
+#hrView .lane .suit{font-size:19px;font-weight:900;text-align:center}#hrView .red{color:#dc2626}#hrView .black{color:#111}
+#hrView .rail{position:relative;height:36px;background:repeating-linear-gradient(90deg,#fff8 0 2px,transparent 2px calc(100%/10)),linear-gradient(#d6a35c,#b97f35);border:2px solid #7c4a12;border-radius:10px}
 #hrView .finish{position:absolute;right:4px;top:0;bottom:0;width:12px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/12px 12px}
-#hrView .horse{position:absolute;top:2px;font-size:40px;transition:left .65s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 3px 2px #0008)}
-#hrView .horse .ace{position:absolute;left:24px;top:-4px;background:#fff;border-radius:5px;font-size:15px;font-weight:900;padding:1px 4px;border:1px solid #999}
-#hrView .pos{font-weight:900;text-align:center}
+#hrView .horse{position:absolute;top:0;font-size:27px;transition:left .65s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 3px 2px #0008)}
+#hrView .horse .ace{position:absolute;left:19px;top:-3px;background:#fff;border-radius:5px;font-size:13px;font-weight:900;padding:1px 4px;border:1px solid #999}
+#hrView .pos{font-weight:900;text-align:center;min-width:0;word-break:break-word}
+#hrView .pos small{font-size:11px;font-weight:700}
 #hrView .flipbox{display:flex;gap:14px;align-items:center;justify-content:center}
 #hrView .playcard{width:92px;height:128px;background:#fff;color:#111;border-radius:12px;border:2px solid #999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:42px;font-weight:900;box-shadow:0 6px 14px #0006}
 #hrView .playcard.flip{animation:hrflip .55s ease}@keyframes hrflip{0%{transform:rotateY(90deg) scale(.9)}100%{transform:none}}
 #hrView .deck{background:repeating-linear-gradient(45deg,#1d4ed8 0 8px,#1e40af 8px 16px);color:#fff;font-size:18px}
 #hrView .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#hrView .slotcol h3{text-align:center;margin:4px}
+#hrView .slot .rank{font-size:24px;font-weight:900}
+#hrView .slot .hname{font-size:12px;opacity:.75;font-weight:700}
 #hrView .slot{min-height:46px;border:2px dashed #94a3b8;border-radius:10px;padding:6px;margin:6px 0;text-align:center;background:#f8fafc;word-break:break-word;cursor:pointer}
 #hrView .slot.filled{border-style:solid;background:#fef9c3;font-weight:800}
 #hrView .slot.paid{background:#bbf7d0}#hrView .slot.unpaid{background:#fecaca}#hrView .slot.win{outline:4px solid #f59e0b}
@@ -141,7 +143,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrView input,#hrView select{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;margin:5px 0}
 #hrView .small{font-size:13px;opacity:.8}
 #hr-raceTitle{margin:0}
-@media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:34px}#hrView .playcard{width:76px;height:108px}}
+@media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:24px}#hrView .playcard{width:76px;height:108px}}
 
 #hrDoodle{background:#fefce8;color:#1c1917;border:2px solid #a8a29e;border-radius:6px;padding:10px 12px;margin:0 0 12px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(#0000 0 27px,#93c5fd55 27px 28px);font-family:"Comic Sans MS","Segoe Print",cursive;transform:rotate(-.4deg)}
 #hrDoodle .live{font-weight:900;letter-spacing:.06em;font-size:13px}
@@ -200,18 +202,16 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <circle cx="112" cy="36" r="2.6" fill="#dc2626" stroke="none"/>
 <path d="M124 34 L134 40 L120 46 M20 90 Q60 84 120 90" stroke-dasharray="4 5"/>
 </svg></div><section id="hr-home" class="card hr-card hidden">
-<h2>Start a race</h2>
+<div id="hr-adminBox"></div>
+<hr><h2 id="hr-createHead">Start a race</h2>
+<label>Your name<input id="hr-creatorName" maxlength="30" placeholder="Who is asking for this race?"></label>
 <label>Race name<input id="hr-titleIn" value="HORSERACE" maxlength="40"></label>
-<label>Admin code (give this only to the admin)<input id="hr-adminCodeIn" maxlength="12"></label>
-<div class="row"><label>Slots per horse<select id="hr-slotsIn"><option>6</option><option selected>9</option><option>12</option></select></label>
-<label>Tokens per slot<select id="hr-priceIn"><option selected>1</option><option>2</option><option>5</option></select></label></div>
-<p class="small">Buy-ins the admin can mark: 1 token = 1 slot · tuna = 2 slots · soda / honeybun = 3 slots. No dollar signs — tokens only.</p>
+<p class="small" id="hr-createNote"></p>
+<p class="small"><b>13 horses</b> — Deuce through Ace, one slot each, <b>1 token a horse</b>. Full board = 13 tokens: <b>winner gets 9, house keeps 4</b> for running it. Buy-ins the admin can mark: 1 token = 1 horse · tuna = 2 horses · soda / honeybun = 3 horses. No dollar signs — tokens only.</p>
 <button id="hr-createBtn" style="width:100%">Create race</button>
 <hr><h2>Join a race</h2>
 <label>Race code<input id="hr-joinCode" maxlength="6" style="text-transform:uppercase"></label>
 <div class="row"><button id="hr-joinBtn" class="green">Continue as player</button></div>
-<label>Admin code<input id="hr-joinAdminCode" maxlength="12"></label>
-<button id="hr-joinAdminBtn" class="ghost" style="width:100%">Log in as admin</button>
 <div id="hr-raceList"></div>
 <p><button id="hr-myPushBtn" class="ghost">Enable notifications</button> <span id="hr-myPushLbl" class="small"></span></p>
 </section>
@@ -220,9 +220,10 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <div class="card hr-card"><div class="row" style="align-items:center"><div><h2 id="hr-raceTitle" style="margin:0"></h2>
 <div class="small" id="hr-raceMeta"></div></div><div class="pot" id="hr-potLbl"></div></div>
 <div id="hr-statusLbl" style="font-weight:900;font-size:20px;text-align:center;margin:8px"></div>
+<div id="hr-pendingBox"></div>
 <div class="flipbox"><div class="playcard deck" id="hr-deckCard">DECK<br><span id="hr-deckLeft"></span></div>
 <div style="font-size:30px">➜</div><div class="playcard" id="hr-flipCard">?</div></div>
-<p style="text-align:center" id="hr-flipLbl" class="small">Cards flip here. The suit moves that Ace one step.</p>
+<p style="text-align:center" id="hr-flipLbl" class="small">Cards flip here. The rank moves that horse one step — first horse to 10 wins.</p>
 <div class="track" id="hr-track"></div>
 <div class="row" id="hr-adminRaceBtns">
 <button id="hr-startBtn" class="green">🏁 Start race</button>
@@ -232,7 +233,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button id="hr-notifyBtn" style="width:100%;margin-top:8px"></button>
 </div>
 
-<div class="card hr-card"><h2>Slots — tap a horse’s slot</h2>
+<div class="card hr-card"><h2>13 horses — 1 token each</h2>
 <p class="small" id="hr-slotHelp"></p>
 <div class="legend"><span style="background:#bbf7d0">paid</span><span style="background:#fecaca">not paid</span><span style="background:#fef9c3">filled</span></div>
 <div class="slots" id="hr-slots"></div></div>
@@ -240,12 +241,12 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <div class="card hr-card"><h2>Players</h2><div id="hr-players"></div>
 <div id="hr-joinNameBox"><label>Your name<input id="hr-myName" maxlength="30" placeholder="Name on the board"></label>
 <button id="hr-saveNameBtn" class="green" style="width:100%">Put my name on the board</button></div>
-<div id="hr-adminTools" class="hidden"><hr><h3>Admin</h3>
+<div id="hr-adminTools" class="hidden"><hr><h3 id="hr-adminToolsHead">Admin</h3>
 <label>Add player<input id="hr-addPlayerIn" maxlength="30"></label>
 <button id="hr-addPlayerBtn">Add player</button>
-<p class="small">Tap a filled slot to mark paid / not paid, change the name, or clear it. Tap an empty slot to put a player in it.</p>
+<p class="small">Tap a horse to put a player on it, mark paid / not paid, change the name, or clear it.</p>
 <div class="row"><button id="hr-shareBtn" class="ghost">📋 Copy share link</button>
-<button id="hr-adminCodeBtn" class="ghost">Change admin code</button>
+<button id="hr-adminCodeBtn" class="ghost">Admin name / code / transfer</button>
 <button id="hr-deleteBtn" class="red">Delete race</button></div></div>
 <p><button id="hr-homeBtn" class="ghost">← All races</button>
 <button id="hr-roleBtn" class="ghost"></button></p>
@@ -298,7 +299,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19c';
+const BUILD='build 2026-12-19d';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1221,7 +1222,9 @@ function maybeAskNotify(){
   if(Notification.permission==='granted'){pushRegister();return;}
   if(localStorage.getItem('poolNotifyAsked'))return;
   if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
-  panel('<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
+  const hr=!$('hrView').classList.contains('hidden');
+  panel(hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
+          :'<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
   $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');renderMyPush();};
   $('nYes').onclick=async()=>{$('panel').classList.add('hidden');pushEnable();};
 }
@@ -1287,92 +1290,185 @@ if('serviceWorker'in navigator){
 
 /* ===== Horserace add-on ===== */
 let hrWatcherSet=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=false,hrRef=null,hrAutoTimer=null,hrLastFlipSeen='';
+/* One Horserace admin (Horserace, until he hands it over): the current admin
+   approves every new race and runs it. Authority + displayed name follow
+   horseraceAdmin/current {uid,name,passCode}. Transfer = successor logs in
+   with the admin code and their own name on their device. */
+let hrGlobalAdmin=null,hrAdminRef=null,hrWasPending=false,hrListRows=[],hrAdminCode='';
+function hrIsGlobalAdmin(){return !!(uid&&hrGlobalAdmin&&hrGlobalAdmin.uid===uid)}
+function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||'the admin'}
+function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/current');
+ hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;
+  if(hrIsGlobalAdmin())db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
+  hrRenderAdminBox();hrRenderRaceList();if(hrRace)hrRender();});}
+function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
+ const head=$('hr-createHead'),note=$('hr-createNote'),btn=$('hr-createBtn');
+ if(!hrGlobalAdmin){
+  box.innerHTML='<h2>👑 Set up the admin (first time)</h2><p class="small">No Horserace admin yet. <b>Only the admin</b> should do this first step — after that, every new race needs the admin’s approval, and only the admin can hand the job over.</p>'+
+  '<label>Admin name<input id="hr-bootName" maxlength="30" placeholder="e.g. Horserace"></label>'+
+  '<label>Admin code (keep this private)<input id="hr-bootCode" maxlength="12"></label>'+
+  '<button id="hr-bootBtn" style="width:100%">👑 Claim admin on this device</button>';
+  $('hr-bootBtn').onclick=async()=>{const name=$('hr-bootName').value.trim().slice(0,30);const code=hrNormCode($('hr-bootCode').value);
+   if(!name)return toast('Type the admin name');if(code.length<4)return toast('Admin code needs 4+ characters');
+   try{await db.ref('horseraceAdmin/secret').set({passCode:code});
+    await db.ref('horseraceAdmin/current').set({uid,name,claimCode:code,updated:Date.now()});
+    await db.ref('horseraceAdmin/current/claimCode').set('');
+    toast('👑 '+name+' is the Horserace admin')}catch(e){toast('Could not claim admin — somebody may have beaten you to it')}};
+  if(head)head.textContent='Start a race';if(btn)btn.textContent='Create race';
+  if(note)note.textContent='Set up the admin above first — then races can be created.';
+  return;}
+ if(hrIsGlobalAdmin()){
+  const pend=hrListRows.filter(([,r])=>r.meta&&r.meta.status==='pending').length;
+  box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+' <small>(this device)</small></h2>'+
+  (pend?'<p style="font-weight:900">⏳ '+pend+' race request(s) waiting for your approval — see Races below.</p>':'<p class="small">New race requests land here for your approval. Nobody else can start a race.</p>')+
+  '<label>Admin display name<input id="hr-adminNameIn" maxlength="30" value="'+esc(hrAdminName())+'"></label>'+
+  '<div class="row"><button id="hr-adminNameBtn" class="ghost">Save name</button></div>'+
+  '<label>New admin code<input id="hr-adminNewCode" maxlength="12" placeholder="Leave blank to keep current code"></label>'+
+  '<div class="row"><button id="hr-adminCodeSaveBtn" class="ghost">Save new code</button></div>'+
+  '<p class="small"><b>Handing over admin?</b> Give the admin code to the next person. On their phone they tap “Log in as admin”, type <b>their</b> name and the code — approval power and the name shown everywhere move to them, and this device stops being admin. Change the code after, if you want the old code dead.</p>';
+  $('hr-adminNameBtn').onclick=async()=>{const name=$('hr-adminNameIn').value.trim().slice(0,30);if(!name)return toast('Type a name');
+   await db.ref('horseraceAdmin/current').update({name,updated:Date.now()});toast('👑 Admin name is now '+name)};
+  $('hr-adminCodeSaveBtn').onclick=async()=>{const code=hrNormCode($('hr-adminNewCode').value);if(code.length<4)return toast('Admin code needs 4+ characters');
+   await db.ref('horseraceAdmin/secret').set({passCode:code});hrAdminCode=code;toast('👑 Admin code changed')};
+  if(head)head.textContent='Start a race (you are admin)';if(btn)btn.textContent='🏇 Create race';
+  if(note)note.textContent='You approve and run every race. Races you create start right away.';
+  return;}
+ box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+'</h2><p class="small">Every new race needs '+esc(hrAdminName())+'’s approval before it goes live.</p>'+
+ '<label>Your name<input id="hr-loginName" maxlength="30" placeholder="Only needed if you are taking over as admin"></label>'+
+ '<label>Admin code<input id="hr-loginCode" maxlength="12"></label>'+
+ '<button id="hr-loginBtn" class="ghost" style="width:100%">👑 Log in as admin / take over</button>';
+ $('hr-loginBtn').onclick=()=>hrAdminLogin($('hr-loginName').value,$('hr-loginCode').value);
+ if(head)head.textContent='Request a race';if(btn)btn.textContent='📩 Request race approval';
+ if(note)note.textContent='Your race goes to '+hrAdminName()+' for approval. You will see “waiting” until it is approved.';
+}
+async function hrAdminLogin(nameRaw,codeRaw){if(!hrGlobalAdmin)return toast('No admin set up yet');
+ const code=hrNormCode(codeRaw);if(!code)return toast('Enter the admin code');
+ const name=(nameRaw||'').trim().slice(0,30)||hrAdminName();
+ try{await db.ref('horseraceAdmin/current').set({uid,name,claimCode:code,updated:Date.now()});
+  await db.ref('horseraceAdmin/current/claimCode').set('');
+  toast('👑 You are admin now, '+name);$('panel').classList.add('hidden');}
+ catch(e){toast('Admin code did not match')}}
+async function hrApproveRace(c){await db.ref('horseraceRaces/'+c+'/meta').update({status:'approved',adminUid:uid,adminName:hrAdminName(),updated:Date.now()});
+ toast('✅ Race '+c+' approved');hrNotifyRace(c,null,'🏇 Your race was approved by '+hrAdminName()+' — board is open')}
+async function hrDenyRace(c){if(!confirm('Deny race request '+c+'? It will be deleted.'))return;
+ await db.ref('horseraceRaces/'+c).remove();toast('Race request '+c+' denied')}
 const HR_SUITS=[{id:'spades',sym:'♠',name:'Spades',cls:'black'},{id:'hearts',sym:'♥',name:'Hearts',cls:'red'},{id:'diamonds',sym:'♦',name:'Diamonds',cls:'red'},{id:'clubs',sym:'♣',name:'Clubs',cls:'black'}];
-const HR_RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K'];
-const HR_FINISH=12;
+const HR_HORSES=[{id:'2',name:'Deuce'},{id:'3',name:'Three'},{id:'4',name:'Four'},{id:'5',name:'Five'},{id:'6',name:'Six'},{id:'7',name:'Seven'},{id:'8',name:'Eight'},{id:'9',name:'Nine'},{id:'10',name:'Ten'},{id:'J',name:'Jack'},{id:'Q',name:'Queen'},{id:'K',name:'King'},{id:'A',name:'Ace'}];
+const HR_RANKS=HR_HORSES.map(h=>h.id);
+const HR_FINISH=10; /* steps to the finish; deck reshuffles if it runs out (only 4 cards per rank) */
+const HR_WINNER_TOKENS=9,HR_HOUSE_TOKENS=4; /* full 13-token board: winner 9, house 4 */
+function hrHorse(id){return HR_HORSES.find(h=>h.id===id)||{id,name:id}}
+function hrStartPos(){const o={};HR_RANKS.forEach(r=>o[r]=0);return o}
 function hrGenCode(n){return Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('')}
 function hrNormCode(s){return String(s||'').trim().toUpperCase()}
 function hrRaceUrl(c){return location.origin+location.pathname+'?game=horserace&race='+c}
 function hrSlotsOf(r){return r&&r.slots||{}}
 function hrFilledSlots(r){return Object.values(hrSlotsOf(r)).filter(s=>s&&s.name)}
-function hrPotOf(r){return hrFilledSlots(r).length*((r&&r.meta&&r.meta.price)||1)}
-function hrWinnersOf(r){if(!r||!r.state||!r.state.winner)return[];const w=Object.entries(hrSlotsOf(r)).filter(([k,s])=>k.startsWith(r.state.winner+'-')&&s&&s.name);const pot=hrPotOf(r);return w.map(([k,s])=>({slot:k,name:s.name,share:w.length?Math.floor(pot/w.length):0}))}
+function hrPotOf(r){return HR_RANKS.filter(k=>hrSlotsOf(r)[k]&&hrSlotsOf(r)[k].name).length} /* 1 token per horse, 13 max */
+function hrPayoutOf(r){const pot=hrPotOf(r);const winner=Math.min(HR_WINNER_TOKENS,pot);return{winner,house:Math.max(0,pot-winner),pot}}
+function hrWinnersOf(r){if(!r||!r.state||!r.state.winner)return[];const sl=hrSlotsOf(r)[r.state.winner];const pay=hrPayoutOf(r);return sl&&sl.name?[{slot:r.state.winner,name:sl.name,share:pay.winner,house:pay.house}]:[]}
 function hrShuffledDeck(){const d=[];for(const s of HR_SUITS)for(const r of HR_RANKS)d.push(r+s.sym);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function hrSuitOfCard(card){const sym=String(card).slice(-1);return HR_SUITS.find(s=>s.sym===sym)}
+function hrRankOfCard(card){return String(card).slice(0,-1)}
 /*PURE-START*/
-function hrApplyFlip(state,card){const st=JSON.parse(JSON.stringify(state));const suit=hrSuitOfCard(card);if(!suit||st.winner)return st;st.pos=st.pos||{};st.pos[suit.id]=Math.min(HR_FINISH,(st.pos[suit.id]||0)+1);st.flipped=(st.flipped||0)+1;st.lastCard=card;if(st.pos[suit.id]>=HR_FINISH){st.winner=suit.id;st.phase='finished'}return st}
+function hrApplyFlip(state,card){const st=JSON.parse(JSON.stringify(state));const rank=hrRankOfCard(card);if(!HR_RANKS.includes(rank)||st.winner)return st;st.pos=st.pos||{};st.pos[rank]=Math.min(HR_FINISH,(st.pos[rank]||0)+1);st.flipped=(st.flipped||0)+1;st.deckIdx=(st.deckIdx||0)+1;st.lastCard=card;if(st.pos[rank]>=HR_FINISH){st.winner=rank;st.phase='finished'}return st}
 /*PURE-END*/
 let hrListRef=null;
-function hrStartList(){if(hrListRef)return;hrListRef=db.ref('horseraceRaces');hrListRef.on('value',snap=>{const all=snap.val()||{};const rows=Object.entries(all).filter(([,r])=>r&&r.meta).sort((a,b)=>(b[1].meta.updated||0)-(a[1].meta.updated||0));
- $('hr-raceList').innerHTML=rows.length?'<h3>Races</h3>'+rows.map(([c,r])=>'<div class="player"><span><b>'+esc(r.meta.title||'HORSERACE')+'</b> · '+c+'<br><small>'+esc(r.state&&r.state.phase||'setup')+' · pot '+hrPotOf(r)+' tokens</small></span><button data-join="'+c+'">Join</button></div>').join(''):'<p class="small">No races yet — create the first one.</p>';
- document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>hrOpenRace(b.dataset.join));})}
-$('hr-createBtn').onclick=async()=>{const ac=hrNormCode($('hr-adminCodeIn').value);if(ac.length<4)return toast('Set an admin code (4+ characters)');
+function hrStartList(){if(hrListRef)return;hrListRef=db.ref('horseraceRaces');hrListRef.on('value',snap=>{const all=snap.val()||{};
+ hrListRows=Object.entries(all).filter(([,r])=>r&&r.meta).sort((a,b)=>(b[1].meta.updated||0)-(a[1].meta.updated||0));
+ hrRenderAdminBox();hrRenderRaceList();});}
+function hrRenderRaceList(){const el=$('hr-raceList');if(!el)return;
+ const rows=hrListRows.filter(([,r])=>{const st=r.meta.status||'approved';
+  return st!=='pending'||hrIsGlobalAdmin()||r.meta.requestedBy===uid;});
+ el.innerHTML=rows.length?'<h3>Races</h3>'+rows.map(([c,r])=>{const pend=(r.meta.status||'approved')==='pending';
+  return '<div class="player"><span><b>'+esc(r.meta.title||'HORSERACE')+'</b> · '+c+'<br><small>'+
+  (pend?'⏳ waiting for '+esc(hrAdminName())+' to approve · asked by '+esc(r.meta.requestedByName||'somebody')
+       :esc(r.state&&r.state.phase||'setup')+' · pot '+hrPotOf(r)+' tokens')+'</small></span><span>'+
+  (pend&&hrIsGlobalAdmin()?'<button class="green" data-approve="'+c+'">✅ Approve</button> <button class="red" data-deny="'+c+'">✕ Deny</button> ':'')+
+  '<button data-join="'+c+'">'+(pend?'View':'Join')+'</button></span></div>'}).join('')
+  :'<p class="small">No races yet.</p>';
+ document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>hrOpenRace(b.dataset.join));
+ document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>hrApproveRace(b.dataset.approve));
+ document.querySelectorAll('[data-deny]').forEach(b=>b.onclick=()=>hrDenyRace(b.dataset.deny));}
+$('hr-createBtn').onclick=async()=>{
+ if(!hrGlobalAdmin)return toast('Set up the admin first (top of this screen)');
+ const creator=($('hr-creatorName').value.trim().slice(0,30))||(hrIsGlobalAdmin()?hrAdminName():'');
+ if(!creator)return toast('Type your name so '+hrAdminName()+' knows who is asking');
  let cand=null;for(let i=0;i<8&&!cand;i++){const c=hrGenCode(4);const s=await db.ref('horseraceRaces/'+c).once('value');if(!s.exists())cand=c}
- if(!cand)return toast('Could not make a hrRace hrCode — try again');hrCode=cand;
- const data={meta:{title:($('hr-titleIn').value||'HORSERACE').slice(0,40),adminUid:uid,passCode:ac,slotsPer:+$('hr-slotsIn').value,price:+$('hr-priceIn').value,notifyEnabled:false,created:Date.now(),updated:Date.now()},
- state:{phase:'setup',pos:{spades:0,hearts:0,diamonds:0,clubs:0},flipped:0,lastCard:'',winner:''},slots:{},players:{},watchers:{[uid]:true}};
- try{await db.ref('horseraceRaces/'+hrCode).set(data)}catch(e){return toast('Could not create hrRace — rules may need the horserace node added')}
- try{localStorage.setItem('hrRole:'+hrCode,'admin')}catch(e){}
- hrOpenRace(hrCode);toast('Race '+hrCode+' created — notifications off until you tap the button when the board is ready')};
+ if(!cand)return toast('Could not make a race code — try again');hrCode=cand;
+ const mine=hrIsGlobalAdmin();
+ const data={meta:{title:($('hr-titleIn').value||'HORSERACE').slice(0,40),status:mine?'approved':'pending',
+  requestedBy:uid,requestedByName:creator,adminUid:hrGlobalAdmin.uid,adminName:hrAdminName(),
+  price:1,notifyEnabled:false,created:Date.now(),updated:Date.now()},
+ state:{phase:'setup',pos:hrStartPos(),flipped:0,deckIdx:0,lastCard:'',winner:''},slots:{},
+ players:{[uid]:{name:creator,paid:false,at:Date.now()}},watchers:{[uid]:true}};
+ try{await db.ref('horseraceRaces/'+hrCode).set(data)}catch(e){return toast('Could not send the race request — try again')}
+ hrOpenRace(hrCode);
+ toast(mine?'Race '+hrCode+' created — notifications off until you tap the button when the board is ready'
+           :'📩 Request sent — waiting for '+hrAdminName()+' to approve race '+hrCode)};
 $('hr-joinBtn').onclick=()=>{const c=hrNormCode($('hr-joinCode').value);if(c)hrOpenRace(c)};
-$('hr-joinAdminBtn').onclick=()=>{const c=hrNormCode($('hr-joinCode').value);if(!c)return toast('Enter the race hrCode');if(!hrNormCode($('hr-joinAdminCode').value))return toast('Enter the admin code');sessionStorage.setItem('hrAdminTry',hrNormCode($('hr-joinAdminCode').value));hrOpenRace(c)};
+
 function hrOpenRace(c){hrCode=c;hrWatcherSet=false;hrSloganIdx=[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HR_SLOGANS.length;hrStartSlogans();if(hrListRef){hrListRef.off();hrListRef=null}
  $('hr-home').classList.add('hidden');$('hr-race').classList.remove('hidden');
  history.replaceState(null,'','?game=horserace&race='+c);
  if(hrRef)hrRef.off();hrRef=db.ref('horseraceRaces/'+c);
- hrRef.on('value',snap=>{if(!snap.exists()){toast('No race with code '+c);hrGoHome();return}
+ hrRef.on('value',snap=>{if(!snap.exists()){toast(hrWasPending?'Race request was denied by '+hrAdminName():'No race with code '+c);hrWasPending=false;hrGoHome();return}
   hrRace=snap.val();hrIsAdmin=!!(hrRace.meta&&hrRace.meta.adminUid===uid);
-  const tryCode=sessionStorage.getItem('hrAdminTry');
-  if(tryCode&&!hrIsAdmin){sessionStorage.removeItem('hrAdminTry');
-   if(hrNormCode(hrRace.meta.passCode)===tryCode){db.ref('horseraceRaces/'+c+'/meta').update({adminUid:uid,claimCode:tryCode}).then(()=>toast('👑 Logged in as admin')); }
-   else toast('Admin code did not match');}
   if(!hrWatcherSet){hrWatcherSet=true;db.ref('horseraceRaces/'+c+'/watchers/'+uid).set(true).catch(()=>{});}
   hrRender();maybeAskNotify();});}
 function hrGoHome(){if(hrRef)hrRef.off();hrRace=null;hrCode=null;$('hr-race').classList.add('hidden');$('hr-home').classList.remove('hidden');history.replaceState(null,'','?game=horserace');hrStartList()}
 $('hr-homeBtn').onclick=hrGoHome;
-function hrAdminActive(){return hrIsAdmin&&!hrViewAsPlayer}
+function hrAdminActive(){return (hrIsAdmin||hrIsGlobalAdmin())&&!hrViewAsPlayer}
 function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
  $('hr-raceTitle').textContent=m.title||'HORSERACE';
- $('hr-raceMeta').textContent='Race '+hrCode+' · '+(m.price||1)+' token a slot · tuna 2 slots · soda/honeybun 3 slots'+(hrAdminActive()?' · 👑 admin':'');
- $('hr-potLbl').textContent='Pot '+hrPotOf(hrRace)+' tokens';
- $('hr-statusLbl').textContent=st.phase==='finished'?'🏆 '+HR_SUITS.find(s=>s.id===st.winner).name+' wins!':st.phase==='racing'?'🏇 Racing — flip the next card':'Board open — fill the slots';
- $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,48-(st.flipped||0))+' left':'';
+ $('hr-raceMeta').textContent='Race '+hrCode+' · 13 horses · 1 token each · winner 9 · '+hrAdminName()+' keeps 4 · tuna 2 horses · soda/honeybun 3 horses · 👑 Admin: '+hrAdminName()+(hrAdminActive()?' (you)':'');
+ $('hr-potLbl').textContent='Pot '+hrPotOf(hrRace)+' / 13 tokens';
+ const pend=(m.status||'approved')==='pending';hrWasPending=pend;
+ $('hr-statusLbl').textContent=pend?'⏳ Waiting for '+hrAdminName()+' to approve this race':st.phase==='finished'?'🏆 '+hrHorse(st.winner).name+' horse wins!':st.phase==='racing'?'🏇 Racing — first horse to '+HR_FINISH+' wins 9 tokens':'Board open — 13 horses, 1 token each';
+ $('hr-pendingBox').innerHTML=!pend?'':'<div class="card" style="background:#fef9c3;text-align:center"><p style="margin:4px"><b>'+esc(m.requestedByName||'Somebody')+'</b> asked for this race. It goes live when <b>'+esc(hrAdminName())+'</b> approves it.</p>'+
+  (hrIsGlobalAdmin()?'<div class="row"><button id="hr-approveBtn" class="green">✅ Approve race</button><button id="hr-denyBtn" class="red">✕ Deny</button></div>'
+   :m.requestedBy===uid?'<p class="small">Hang tight — this screen updates by itself when '+esc(hrAdminName())+' approves.</p><button id="hr-cancelReqBtn" class="ghost">Cancel my request</button>'
+   :'<p class="small">Only '+esc(hrAdminName())+' can approve it.</p>')+'</div>';
+ if($('hr-approveBtn'))$('hr-approveBtn').onclick=()=>hrApproveRace(hrCode);
+ if($('hr-denyBtn'))$('hr-denyBtn').onclick=()=>hrDenyRace(hrCode);
+ if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
+ $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,52-(st.deckIdx||0))+' left':'';
  const fc=$('hr-flipCard');
  if(st.lastCard&&st.lastCard!==hrLastFlipSeen){hrLastFlipSeen=st.lastCard;fc.textContent=st.lastCard;fc.className='playcard hrFlip '+(hrSuitOfCard(st.lastCard)||{}).cls;
-  $('hr-flipLbl').textContent=st.lastCard+' — '+(hrSuitOfCard(st.lastCard)||{}).name+' moves one step';}
+  $('hr-flipLbl').textContent=st.lastCard+' — the '+hrHorse(hrRankOfCard(st.lastCard)).name+' horse moves one step';}
  else if(!st.lastCard){fc.textContent='?';fc.className='playcard'}
- $('hr-track').innerHTML=HR_SUITS.map(s=>{const p=(st.pos&&st.pos[s.id])||0;const left=2+p/HR_FINISH*88;
-  return '<div class="lane"><div class="suit '+s.cls+'">'+s.sym+'</div><div class="rail"><div class="finish"></div><div class="horse" style="left:'+left+'%">🐎<span class="ace '+s.cls+'">A'+s.sym+'</span></div></div><div class="pos">'+p+'/'+HR_FINISH+'</div></div>'}).join('');
- const per=m.slotsPer||9;
- $('hr-slots').innerHTML=HR_SUITS.map(s=>'<div class="slotcol"><h3 class="'+s.cls+'">A'+s.sym+' '+s.name+'</h3>'+
-  Array.from({length:per},(_,i)=>{const k=s.id+'-'+i;const sl=hrSlotsOf(hrRace)[k];
-   return '<div class="slot '+(sl&&sl.name?'filled '+(sl.paid?'paid':'unpaid'):'')+(st.winner===s.id&&sl&&sl.name?' win':'')+'" data-slot="'+k+'">'+(sl&&sl.name?esc(sl.name)+'<br><small>'+(sl.paid?'paid':'not paid')+(sl.buyin?' · '+esc(sl.buyin):'')+'</small>':'empty')+'</div>'}).join('')+'</div>').join('');
+ $('hr-track').innerHTML=HR_HORSES.map(h=>{const p=(st.pos&&st.pos[h.id])||0;const left=1+p/HR_FINISH*86;const owner=hrSlotsOf(hrRace)[h.id];
+  return '<div class="lane"><div class="suit">'+h.id+'</div><div class="rail"><div class="finish"></div><div class="horse" style="left:'+left+'%">🐎<span class="ace">'+h.id+'</span></div></div><div class="pos">'+p+'/'+HR_FINISH+(owner&&owner.name?'<br><small>'+esc(owner.name)+'</small>':'')+'</div></div>'}).join('');
+ $('hr-slots').innerHTML=HR_HORSES.map(h=>{const sl=hrSlotsOf(hrRace)[h.id];
+   return '<div class="slot '+(sl&&sl.name?'filled '+(sl.paid?'paid':'unpaid'):'')+(st.winner===h.id&&sl&&sl.name?' win':'')+'" data-slot="'+h.id+'"><div class="rank">'+h.id+'</div><div class="hname">'+h.name+' horse · 1 token</div>'+(sl&&sl.name?esc(sl.name)+'<br><small>'+(sl.paid?'paid':'not paid')+(sl.buyin?' · '+esc(sl.buyin):'')+'</small>':'<small>empty</small>')+'</div>'}).join('');
  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>hrSlotTap(el.dataset.slot));
- $('hr-slotHelp').textContent=hrAdminActive()?'Admin: tap slots to fill, mark paid, or clear.':st.phase==='setup'?'Put your name on the board below — the admin fills slots and marks paid.':'Race is on — watch the Aces go.';
+ $('hr-slotHelp').textContent=pend?'Waiting on approval — the board opens when '+hrAdminName()+' approves.':hrAdminActive()?'Admin: tap a horse to put a name on it, mark paid, or clear it. Full board: winner 9 tokens, you keep 4.':st.phase==='setup'?'Put your name on the board below — '+hrAdminName()+' puts names on horses and marks paid.':'Race is on — watch the horses go. Winner gets 9 tokens, '+hrAdminName()+' keeps 4.';
  const players=Object.entries(hrRace.players||{});
- const slotCount={};hrFilledSlots(hrRace).forEach(s=>slotCount[s.name]=(slotCount[s.name]||0)+1);
- $('hr-players').innerHTML=players.length?players.map(([puid,p])=>'<div class="player"><span><b>'+esc(p.name)+'</b> <small>'+(slotCount[p.name]||0)+' slot(s)</small></span>'+(hrAdminActive()?'<span><button class="ghost" data-paid="'+puid+'">'+(p.paid?'Paid ✓':'Not paid')+'</button> <button class="ghost" data-delp="'+puid+'">✕</button></span>':'<span class="pill '+(p.paid?'paid':'unpaid')+'">'+(p.paid?'paid':'not paid')+'</span>')+'</div>').join(''):'<p class="small">No names yet.</p>';
+ const slotCount={};HR_RANKS.forEach(k=>{const s=hrSlotsOf(hrRace)[k];if(s&&s.name)slotCount[s.name]=(slotCount[s.name]||0)+1});
+ $('hr-players').innerHTML=players.length?players.map(([puid,p])=>'<div class="player"><span><b>'+esc(p.name)+'</b> <small>'+(slotCount[p.name]||0)+' horse(s)</small></span>'+(hrAdminActive()?'<span><button class="ghost" data-paid="'+puid+'">'+(p.paid?'Paid ✓':'Not paid')+'</button> <button class="ghost" data-delp="'+puid+'">✕</button></span>':'<span class="pill '+(p.paid?'paid':'unpaid')+'">'+(p.paid?'paid':'not paid')+'</span>')+'</div>').join(''):'<p class="small">No names yet.</p>';
  document.querySelectorAll('[data-paid]').forEach(b=>b.onclick=async()=>{const puid=b.dataset.paid;const p=hrRace.players[puid];await db.ref('horseraceRaces/'+hrCode+'/players/'+puid+'/paid').set(!p.paid);
    const ups={};Object.entries(hrSlotsOf(hrRace)).forEach(([k,s])=>{if(s.name===p.name)ups['slots/'+k+'/paid']=!p.paid});if(Object.keys(ups).length)await db.ref('horseraceRaces/'+hrCode).update(ups);hrTouch()});
  document.querySelectorAll('[data-delp]').forEach(b=>b.onclick=()=>{db.ref('horseraceRaces/'+hrCode+'/players/'+b.dataset.delp).remove();hrTouch()});
  const wins=hrWinnersOf(hrRace);
- if(wins.length)$('hr-players').innerHTML+='<div class="card" style="background:#fef9c3"><h3>🏆 Winners</h3>'+wins.map(w=>'<div class="player"><span>'+esc(w.name)+'</span><b>'+w.share+' tokens</b></div>').join('')+'<p class="small">Pot split between winning slots.</p></div>';
+ if(wins.length)$('hr-players').innerHTML+='<div class="card" style="background:#fef9c3"><h3>🏆 Winner — '+hrHorse(st.winner).name+' horse</h3>'+wins.map(w=>'<div class="player"><span>'+esc(w.name)+'</span><b>'+w.share+' tokens</b></div>').join('')+'<p class="small">'+esc(hrAdminName())+' keeps '+wins[0].house+' tokens for running it.</p></div>';
+ else if(st.phase==='finished')$('hr-players').innerHTML+='<div class="card" style="background:#fef9c3"><h3>🏆 '+hrHorse(st.winner).name+' horse wins</h3><p class="small">Nobody had that horse. '+esc(hrAdminName())+' keeps '+hrPayoutOf(hrRace).house+' tokens.</p></div>';
  $('hr-adminTools').classList.toggle('hidden',!hrAdminActive());
- $('hr-adminRaceBtns').classList.toggle('hidden',!hrAdminActive());
+ $('hr-adminRaceBtns').classList.toggle('hidden',!hrAdminActive()||pend);
+ $('hr-adminToolsHead').textContent='Admin — '+hrAdminName();
  $('hr-startBtn').disabled=st.phase!=='setup';$('hr-flipBtn').disabled=st.phase!=='racing';
- $('hr-notifyBtn').classList.toggle('hidden',!hrAdminActive());
+ $('hr-notifyBtn').classList.toggle('hidden',!hrAdminActive()||pend);
  const on=m.notifyEnabled!==false;$('hr-notifyBtn').className=on?'hrNotify-on':'hrNotify-off';
- $('hr-notifyBtn').innerHTML=on?'🔔 Notifications ON<small style="display:block">Players buzz on hrRace start / finish — tap to turn off</small>':'🔕 Notifications OFF — tap when board is ready';
- $('hr-roleBtn').textContent=hrIsAdmin?(hrViewAsPlayer?'👑 Back to admin controls':'👀 View as player'):'👑 Log in as admin';
+ $('hr-notifyBtn').innerHTML=on?'🔔 Notifications ON<small style="display:block">Players buzz on race start / finish — tap to turn off</small>':'🔕 Notifications OFF — tap when board is ready';
+ $('hr-roleBtn').textContent=(hrIsAdmin||hrIsGlobalAdmin())?(hrViewAsPlayer?'👑 Back to admin controls':'👀 View as player'):'👑 Log in as admin ('+hrAdminName()+')';
  const mine=hrRace.players&&hrRace.players[uid];
  if(mine)$('hr-myName').value=mine.name;
 }
 function hrTouch(){if(hrCode)db.ref('horseraceRaces/'+hrCode+'/meta/updated').set(Date.now()).catch(()=>{})}
 function hrSlotTap(k){if(!hrAdminActive()){toast(hrRace.state.phase==='setup'?'Put your name below — admin fills the slots':'Watch the race!');return}
  const sl=hrSlotsOf(hrRace)[k];const names=[...new Set(Object.values(hrRace.players||{}).map(p=>p.name))];
- panel('<h3>Slot '+esc(k)+'</h3>'+(sl&&sl.name?'<p><b>'+esc(sl.name)+'</b> — '+(sl.paid?'paid':'not paid')+'</p>':'<p>Empty slot</p>')+
+ panel('<h3>'+hrHorse(k).name+' horse ('+esc(k)+') — 1 token</h3>'+(sl&&sl.name?'<p><b>'+esc(sl.name)+'</b> — '+(sl.paid?'paid':'not paid')+'</p>':'<p>Empty slot</p>')+
  '<label>Player name<input id="slotName" list="names" value="'+esc(sl&&sl.name||'')+'"><datalist id="names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
- '<label>Buy-in<select id="slotBuyin"><option value="1 token">1 token — 1 slot</option><option value="tuna">tuna — 2 slots</option><option value="soda/honeybun">soda / honeybun — 3 slots</option></select></label>'+
+ '<label>Buy-in<select id="slotBuyin"><option value="1 token">1 token — 1 horse</option><option value="tuna">tuna — 2 horses</option><option value="soda/honeybun">soda / honeybun — 3 horses</option></select></label>'+
  '<div class="row"><button id="slotSave" class="green">Save slot</button>'+(sl&&sl.name?'<button id="slotPaid" class="ghost">'+(sl.paid?'Mark not paid':'Mark paid')+'</button><button id="slotClear" class="red">Clear</button>':'')+'<button id="slotCancel" class="ghost">Cancel</button></div>');
  if(sl&&sl.buyin)$('slotBuyin').value=sl.buyin;
  $('slotCancel').onclick=()=>$('panel').classList.add('hidden');
@@ -1385,30 +1481,33 @@ $('hr-saveNameBtn').onclick=async()=>{const name=$('hr-myName').value.trim().sli
  await db.ref('horseraceRaces/'+hrCode+'/players/'+uid).set({name,paid:!!(old&&old.paid),at:Date.now()});hrTouch();toast('You are on the board, '+name);hrNotify('player-joined')};
 $('hr-addPlayerBtn').onclick=async()=>{const name=$('hr-addPlayerIn').value.trim().slice(0,30);if(!name)return;
  await db.ref('horseraceRaces/'+hrCode+'/players/'+hrGenCode(8).toLowerCase()).set({name,paid:false,at:Date.now()});$('hr-addPlayerIn').value='';hrTouch()};
-$('hr-startBtn').onclick=async()=>{if(!hrFilledSlots(hrRace).length&&!confirm('No slots filled yet. Start anyway?'))return;
- const deck=hrShuffledDeck();await db.ref('horseraceRaces/'+hrCode+'/state').set({phase:'racing',pos:{spades:0,hearts:0,diamonds:0,clubs:0},flipped:0,lastCard:'',winner:'',deck});hrTouch();hrNotify(null,'🏇 Race started — first Ace home wins '+hrPotOf(hrRace)+' tokens')};
-async function hrFlip(){if(!hrAdminActive()||hrRace.state.phase!=='racing')return;const deck=hrRace.state.deck||hrShuffledDeck();const idx=hrRace.state.flipped||0;
- if(idx>=deck.length){toast('Deck is out — new race');return}
- const card=deck[idx];const st=hrApplyFlip({...hrRace.state,deck},card);
+$('hr-startBtn').onclick=async()=>{if((hrRace.meta.status||'approved')==='pending')return toast('Waiting for approval first');if(hrPotOf(hrRace)<13&&!confirm('Board is '+hrPotOf(hrRace)+' of 13 horses filled. Start anyway?'))return;
+ const deck=hrShuffledDeck();await db.ref('horseraceRaces/'+hrCode+'/state').set({phase:'racing',pos:hrStartPos(),flipped:0,deckIdx:0,lastCard:'',winner:'',deck});hrTouch();hrNotify(null,'🏇 Race started — 13 horses, first to '+HR_FINISH+' wins 9 tokens, '+hrAdminName()+' keeps 4')};
+async function hrFlip(){if(!hrAdminActive()||hrRace.state.phase!=='racing')return;let deck=hrRace.state.deck||hrShuffledDeck();let idx=hrRace.state.deckIdx||0;
+ if(idx>=deck.length){deck=hrShuffledDeck();idx=0;toast('🃏 Deck reshuffled — race goes on')}
+ const card=deck[idx];const st=hrApplyFlip({...hrRace.state,deck,deckIdx:idx},card);
  await db.ref('horseraceRaces/'+hrCode+'/state').set(st);hrTouch();
- if(st.winner){hrStopAuto();hrNotify(null,'🏆 '+HR_SUITS.find(s=>s.id===st.winner).name+' wins the pot of '+hrPotOf(hrRace)+' tokens')}}
+ if(st.winner){hrStopAuto();const w=hrWinnersOf({...hrRace,state:st});hrNotify(null,'🏆 The '+hrHorse(st.winner).name+' horse wins'+(w.length?' — '+w[0].name+' gets '+w[0].share+' tokens, '+hrAdminName()+' keeps '+w[0].house:''))}}
 $('hr-flipBtn').onclick=hrFlip;
 function hrStopAuto(){if(hrAutoTimer){clearInterval(hrAutoTimer);hrAutoTimer=null;$('hr-autoBtn').textContent='▶ Auto flip'}}
-$('hr-autoBtn').onclick=()=>{if(hrAutoTimer)return hrStopAuto();$('hr-autoBtn').textContent='⏸ Auto flipping…';hrFlip();hrAutoTimer=setInterval(()=>{if(!hrRace||hrRace.state.phase!=='racing')return hrStopAuto();hrFlip()},1600)};
+$('hr-autoBtn').onclick=()=>{if(hrAutoTimer)return hrStopAuto();$('hr-autoBtn').textContent='⏸ Auto flipping…';hrFlip();hrAutoTimer=setInterval(()=>{if(!hrRace||hrRace.state.phase!=='racing')return hrStopAuto();hrFlip()},900)};
 $('hr-newRaceBtn').onclick=async()=>{if(!confirm('New race? Slots clear, players stay.'))return;hrStopAuto();
- await db.ref('horseraceRaces/'+hrCode).update({state:{phase:'setup',pos:{spades:0,hearts:0,diamonds:0,clubs:0},flipped:0,lastCard:'',winner:''},slots:{},'meta/notifyEnabled':false,'meta/updated':Date.now()});toast('New board — notifications off while you set up')};
+ await db.ref('horseraceRaces/'+hrCode).update({state:{phase:'setup',pos:hrStartPos(),flipped:0,deckIdx:0,lastCard:'',winner:''},slots:{},'meta/notifyEnabled':false,'meta/updated':Date.now()});toast('New board — notifications off while you set up')};
 $('hr-notifyBtn').onclick=async()=>{const on=hrRace.meta.notifyEnabled!==false;await db.ref('horseraceRaces/'+hrCode+'/meta/notifyEnabled').set(!on);
  const back=await db.ref('horseraceRaces/'+hrCode+'/meta/notifyEnabled').get();if(back.val()===on)return toast('Not saved — try again');
- if(!on){toast('🔔 Notifications ON');hrNotify(null,'🏇 Board is ready — pot '+hrPotOf(hrRace)+' tokens')}else toast('🔕 Notifications OFF')};
+ if(!on){toast('🔔 Notifications ON');hrNotify(null,'🏇 Board is ready — 13 horses, 1 token each, winner gets 9')}else toast('🔕 Notifications OFF')};
 $('hr-shareBtn').onclick=async()=>{const url=hrRaceUrl(hrCode);try{await navigator.clipboard.writeText(url);toast('Link copied: '+url)}catch(e){panel('<h3>Share link</h3><p style="word-break:break-all">'+esc(url)+'</p><button onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Done</button>')}};
-$('hr-adminCodeBtn').onclick=()=>{panel('<h3>Admin code</h3><p>Current code is only shown on the admin device.</p><p style="font-size:24px;font-weight:900">'+esc(hrRace.meta.passCode)+'</p><label>New code<input id="newAdminCode"></label><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
- $('saveAdminCode').onclick=async()=>{const v=hrNormCode($('newAdminCode').value);if(v.length<4)return toast('4+ characters');await db.ref('horseraceRaces/'+hrCode+'/meta/passCode').set(v);$('panel').classList.add('hidden');toast('Admin code saved')}};
+$('hr-adminCodeBtn').onclick=()=>{panel('<h3>👑 Admin — '+esc(hrAdminName())+'</h3><p>Admin code (only shown on the admin device):</p><p style="font-size:24px;font-weight:900">'+esc(hrAdminCode||'(loading…)')+'</p><label>Admin display name<input id="newAdminName" maxlength="30" value="'+esc(hrAdminName())+'"></label><label>New code (blank = keep)<input id="newAdminCode"></label><p class="small"><b>Transfer:</b> give the code to the next admin; they log in with their own name and the code, and approval power + the name shown move to them.</p><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+ $('saveAdminCode').onclick=async()=>{const name=$('newAdminName').value.trim().slice(0,30);const v=hrNormCode($('newAdminCode').value);
+  if(!name)return toast('Type a name');if(v&&v.length<4)return toast('4+ characters');
+  await db.ref('horseraceAdmin/current').update({name,updated:Date.now()});
+  if(v){await db.ref('horseraceAdmin/secret').set({passCode:v});hrAdminCode=v}$('panel').classList.add('hidden');toast('👑 Admin saved — '+name)}};
 $('hr-deleteBtn').onclick=async()=>{if(!confirm('Delete race '+hrCode+' for everybody?'))return;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
-$('hr-roleBtn').onclick=()=>{if(hrIsAdmin){hrViewAsPlayer=!hrViewAsPlayer;hrRender();return}
- panel('<h3>👑 Admin login</h3><label>Admin code<input id="passIn"></label><div class="row"><button id="passGo" class="green">Log in</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div><p class="small">The current admin gives you the code. Logging in makes their device a player.</p>');
- $('passGo').onclick=async()=>{const v=hrNormCode($('passIn').value);if(v!==hrNormCode(hrRace.meta.passCode))return toast('Admin code did not match');
-  await db.ref('horseraceRaces/'+hrCode+'/meta').update({adminUid:uid,claimCode:v});$('panel').classList.add('hidden');toast('👑 Logged in as admin')}};
-async function hrNotify(type,message){if(!hrCode)return;try{await fetch('/api/horserace-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({race:hrCode,fromUid:uid,type,message})})}catch(e){}}
+$('hr-roleBtn').onclick=()=>{if(hrIsAdmin||hrIsGlobalAdmin()){hrViewAsPlayer=!hrViewAsPlayer;hrRender();return}
+ panel('<h3>👑 Admin login</h3><p class="small">Current admin: <b>'+esc(hrAdminName())+'</b>. '+esc(hrAdminName())+' gives you the code. Type <b>your</b> name and the code — you become admin, the name shown everywhere becomes yours, and their device stops being admin.</p><label>Your name<input id="passName" maxlength="30"></label><label>Admin code<input id="passIn"></label><div class="row"><button id="passGo" class="green">Log in as admin</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+ $('passGo').onclick=()=>hrAdminLogin($('passName').value,$('passIn').value)};
+async function hrNotifyRace(c,type,message){if(!c)return;try{await fetch('/api/horserace-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({race:c,fromUid:uid,type,message})})}catch(e){}}
+async function hrNotify(type,message){return hrNotifyRace(hrCode,type,message)}
 
 $('hr-myPushBtn').onclick=()=>pushEnable();$('hr-myPushBtn2').onclick=()=>pushEnable();
 
@@ -1420,9 +1519,9 @@ function hrRotateSlogan(){const el=$('hrSlogan');if(!el)return;el.style.opacity=
  el.textContent=HR_SLOGANS[hrSloganIdx];el.style.opacity=1;},450);}
 function hrStartSlogans(){const el=$('hrSlogan');if(el)el.textContent=HR_SLOGANS[hrSloganIdx];
  if(hrSloganTimer)clearInterval(hrSloganTimer);hrSloganTimer=setInterval(hrRotateSlogan,12000);}
-function hrInit(raceCode){hrStartSlogans();$('hr-adminCodeIn').value=hrGenCode(6);
+function hrInit(raceCode){hrStartSlogans();hrListenAdmin();
  if(raceCode)hrOpenRace(raceCode);else{$('hr-home').classList.remove('hidden');$('hr-race').classList.add('hidden');hrStartList();maybeAskNotify();}}
-function hrHide(){if(hrRef){hrRef.off();hrRef=null;}if(hrListRef){hrListRef.off();hrListRef=null;}hrStopAuto&&hrStopAuto();}
+function hrHide(){if(hrRef){hrRef.off();hrRef=null;}if(hrListRef){hrListRef.off();hrListRef=null;}if(hrAdminRef){hrAdminRef.off();hrAdminRef=null;}hrStopAuto&&hrStopAuto();}
 
 /* Game switcher: NFL Pool <-> Horserace, same app/link. Players opening a
    ?game=horserace&race=CODE link land straight in Horserace; ?pool=CODE
@@ -1436,7 +1535,7 @@ function switchGame(game,raceCode){
   if(game==='horserace'){
     if(poolRef){poolRef.off();poolRef=null;} stopPoolList();
     ['home','wrap','cardLegend','notifyBar','myPushBar','bar','zoomCtl','myNameBtn','homeBtn','shareBtn','adminBtn'].forEach(id=>$(id).classList.add('hidden'));
-    $('title').textContent='🏇 Horserace';$('subtitle').textContent='One token a slot · first Ace home wins the pot · '+BUILD;$('role').textContent='';
+    $('title').textContent='🏇 Horserace';$('subtitle').textContent='13 horses · 1 token each · winner 9, house 4 · '+BUILD;$('role').textContent='';
     $('hrView').classList.remove('hidden');
     if(!raceCode)history.replaceState(null,'','?game=horserace');
     hrInit(raceCode||null);
