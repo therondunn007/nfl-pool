@@ -298,7 +298,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19b';
+const BUILD='build 2026-12-19c';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1401,14 +1401,14 @@ $('hr-notifyBtn').onclick=async()=>{const on=hrRace.meta.notifyEnabled!==false;a
  const back=await db.ref('horseraceRaces/'+hrCode+'/meta/notifyEnabled').get();if(back.val()===on)return toast('Not saved — try again');
  if(!on){toast('🔔 Notifications ON');hrNotify(null,'🏇 Board is ready — pot '+hrPotOf(hrRace)+' tokens')}else toast('🔕 Notifications OFF')};
 $('hr-shareBtn').onclick=async()=>{const url=hrRaceUrl(hrCode);try{await navigator.clipboard.writeText(url);toast('Link copied: '+url)}catch(e){panel('<h3>Share link</h3><p style="word-break:break-all">'+esc(url)+'</p><button onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Done</button>')}};
-$('hr-adminCodeBtn').onclick=()=>{panel('<h3>Admin code</h3><p>Current hrCode is only shown on the admin device.</p><p style="font-size:24px;font-weight:900">'+esc(hrRace.meta.passCode)+'</p><label>New hrCode<input id="newAdminCode"></label><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+$('hr-adminCodeBtn').onclick=()=>{panel('<h3>Admin code</h3><p>Current code is only shown on the admin device.</p><p style="font-size:24px;font-weight:900">'+esc(hrRace.meta.passCode)+'</p><label>New code<input id="newAdminCode"></label><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
  $('saveAdminCode').onclick=async()=>{const v=hrNormCode($('newAdminCode').value);if(v.length<4)return toast('4+ characters');await db.ref('horseraceRaces/'+hrCode+'/meta/passCode').set(v);$('panel').classList.add('hidden');toast('Admin code saved')}};
 $('hr-deleteBtn').onclick=async()=>{if(!confirm('Delete race '+hrCode+' for everybody?'))return;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
 $('hr-roleBtn').onclick=()=>{if(hrIsAdmin){hrViewAsPlayer=!hrViewAsPlayer;hrRender();return}
- panel('<h3>👑 Admin login</h3><label>Admin code<input id="passIn"></label><div class="row"><button id="passGo" class="green">Log in</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div><p class="small">The current admin gives you the hrCode. Logging in makes their device a player.</p>');
+ panel('<h3>👑 Admin login</h3><label>Admin code<input id="passIn"></label><div class="row"><button id="passGo" class="green">Log in</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div><p class="small">The current admin gives you the code. Logging in makes their device a player.</p>');
  $('passGo').onclick=async()=>{const v=hrNormCode($('passIn').value);if(v!==hrNormCode(hrRace.meta.passCode))return toast('Admin code did not match');
   await db.ref('horseraceRaces/'+hrCode+'/meta').update({adminUid:uid,claimCode:v});$('panel').classList.add('hidden');toast('👑 Logged in as admin')}};
-async function hrNotify(type,message){if(!hrCode)return;try{await fetch('/api/horserace-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({race:code,fromUid:uid,type,message})})}catch(e){}}
+async function hrNotify(type,message){if(!hrCode)return;try{await fetch('/api/horserace-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({race:hrCode,fromUid:uid,type,message})})}catch(e){}}
 
 $('hr-myPushBtn').onclick=()=>pushEnable();$('hr-myPushBtn2').onclick=()=>pushEnable();
 
