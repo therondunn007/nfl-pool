@@ -13,6 +13,7 @@ button.danger:disabled{opacity:.4;cursor:not-allowed}
 button.ghost-danger{background:#fff;color:#dc2626;border:1px solid #dc2626;padding:7px 10px;font-size:13px}
 input,select{padding:9px;border-radius:8px;border:1px solid #ccc;font-size:16px}
 #wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 8px calc(var(--barH,0px) + 16px);touch-action:pan-x pan-y}
+#grid{touch-action:pan-x pan-y} /* 19p: no pinch-zoom token — buttons/Fit only, no native+custom fight */
 #zoomCtl button{padding:7px 10px}
 table{border-collapse:collapse;background:#fff;color:#111;min-width:100%;--z:1}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:calc(44px*var(--z));height:calc(44px*var(--z));font-size:calc(15px*var(--z))}
@@ -101,7 +102,8 @@ small{opacity:.8}
 .rolebox.admin{border-color:#b45309;background:#fffbeb}
 .warn{color:#92400e;font-weight:700}
 .linkbox{word-break:break-all;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13px}
-/* Card zoom (19o): capped 50–150%. Table width grows past 100% only
+/* Card zoom (19p, buttons/Fit only — custom pinch removed, it ghosted
+   in Firefox PWA as native+custom zoom fought; touch-action pan-x pan-y): capped 50–150%. Table width grows past 100% only
    above 100% zoom (sideways scroll then); at/below 100% it fits the
    screen exactly. No sticky side columns, no rotated headers — both
    ghosted/overlapped in Firefox Android while pinching. Row height is
@@ -412,7 +414,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19o';
+const BUILD='build 2026-12-19p';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1484,12 +1486,13 @@ function maybeAskNotify(){
 }
 $('myPushBtn').onclick=()=>pushEnable();
 $('homePushBtn').onclick=()=>pushEnable();
-/* Card zoom: pinch or −/+ buttons, Fit = whole card width, % tap = reset.
-   Zoom scales cell/name dimensions via --z (not CSS zoom, which
-   misplaces the sticky right name column in Firefox Android).
-   Pinch suppresses the click that follows, so admin editing is untouched. */
+/* Card zoom: −/+ buttons, Fit = whole card width, % tap = reset.
+   NO custom pinch (19p): relayout-per-frame ghosted/overlapped in
+   Firefox PWA while native gesture handling fought it. #wrap/#grid
+   touch-action is pan-x pan-y (no pinch-zoom), so a two-finger pinch
+   on the grid does nothing — zoom is buttons/Fit only, one clean
+   relayout per tap, no ghost frames. */
 let cardZoom=Math.min(1.5,Math.max(.5,parseFloat(localStorage.getItem('poolZoom'))||1));
-let pinchSuppressUntil=0;
 function applyZoom(z){
   cardZoom=Math.min(1.5,Math.max(.5,z));
   $('grid').style.setProperty('--z',cardZoom);
@@ -1505,34 +1508,8 @@ $('zoomFit').onclick=()=>{
   grid.style.setProperty('--z',1);
   const avail=wrap.clientWidth-8,w=grid.offsetWidth;
   applyZoom(w>0?Math.min(1.5,Math.max(.5,avail/w)):prev);
-  wrap.scrollLeft=0;toast('Fit to screen — pinch or + to zoom in');
+  wrap.scrollLeft=0;toast('Fit to screen — use + to zoom in');
 };
-(function(){
-  const wrap=$('wrap'),pts=new Map();let startDist=0,startZoom=1,pinching=false,rafId=0,pendingZoom=null;
-  const queueZoom=z=>{pendingZoom=z;if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(pendingZoom!==null)applyZoom(pendingZoom);pendingZoom=null;});};
-  wrap.addEventListener('gesturestart',e=>e.preventDefault());
-  wrap.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-  const dist=()=>{const p=[...pts.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
-  wrap.addEventListener('pointerdown',e=>{
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size===2){pinching=true;startDist=dist();startZoom=cardZoom;}
-  });
-  wrap.addEventListener('pointermove',e=>{
-    if(!pts.has(e.pointerId))return;
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pinching&&pts.size>=2&&startDist>0){
-      e.preventDefault();
-      queueZoom(startZoom*Math.pow(dist()/startDist,.9));
-      pinchSuppressUntil=Date.now()+500;
-    }
-  },{passive:false});
-  const end=e=>{pts.delete(e.pointerId);if(pts.size<2){if(pinching)pinchSuppressUntil=Date.now()+500;pinching=false;}};
-  wrap.addEventListener('pointerup',end);
-  wrap.addEventListener('pointercancel',end);
-  wrap.addEventListener('click',e=>{
-    if(Date.now()<pinchSuppressUntil){e.stopPropagation();e.preventDefault();}
-  },true);
-})();
 
 if('serviceWorker'in navigator){
   // Auto-update: check for a newer app version on every open, and reload
