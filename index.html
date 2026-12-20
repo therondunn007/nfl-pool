@@ -14,16 +14,16 @@ button.ghost-danger{background:#fff;color:#dc2626;border:1px solid #dc2626;paddi
 input,select{padding:9px;border-radius:8px;border:1px solid #ccc;font-size:16px}
 #wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 8px calc(var(--barH,0px) + 16px);touch-action:pan-x pan-y}
 #zoomCtl button{padding:7px 10px}
-table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
-th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
-th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px;position:sticky;top:0;z-index:3;overflow:hidden}
+table{border-collapse:collapse;background:#fff;color:#111;min-width:100%;--z:1}
+th,td{border:1px solid #999;padding:0;text-align:center;min-width:calc(44px*var(--z));height:calc(44px*var(--z));font-size:calc(15px*var(--z))}
+th{background:#e8f5e9;font-size:calc(12px*var(--z));padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:calc(96px*var(--z));position:sticky;top:0;z-index:3;overflow:hidden}
 th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
-td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.15;background:#f7f7f7;position:sticky;right:0;z-index:2;min-width:96px;max-width:150px;overflow:visible;box-shadow:-3px 0 4px #0002}
+td.team{text-align:right;padding:calc(4px*var(--z)) calc(8px*var(--z));font-size:calc(14px*var(--z));font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.15;background:#f7f7f7;position:sticky;right:0;z-index:2;min-width:calc(96px*var(--z));max-width:calc(150px*var(--z));overflow:visible;box-shadow:-3px 0 4px #0002}
 th.team{position:sticky;right:0;top:0;z-index:5;box-shadow:-3px 0 4px #0002}
 td.pts{position:sticky;left:0;z-index:2;box-shadow:3px 0 4px #0002}
 th.pts{position:sticky;left:0;top:0;z-index:5;box-shadow:3px 0 4px #0002}
-td.pts{font-weight:700;background:#fff8e1;max-width:56px}
-td.cell{font-weight:800;font-size:18px;user-select:none}
+td.pts{font-weight:700;background:#fff8e1;max-width:calc(56px*var(--z))}
+td.cell{font-weight:800;font-size:calc(18px*var(--z));user-select:none}
 #wrap.admin-grid td.cell{cursor:pointer}
 .hl-pink{background:#f9a8d4!important}.hl-purple{background:#c4b5fd!important}.hl-yellow{background:#fde047!important}
 .hl-green{background:#86efac!important}.hl-red{background:#fca5a5!important}.hl-blue{background:#93c5fd!important}
@@ -105,14 +105,14 @@ small{opacity:.8}
    clearly readable); name column stays sticky on the right. Landscape untouched. */
 @media (orientation:portrait) and (max-width:700px){
 #wrap{padding:0 4px calc(var(--barH,0px) + 16px)}
-th,td{min-width:0;height:38px}
-th{height:78px;font-size:11px;padding:3px 0;letter-spacing:.2px}
+th,td{min-width:0;height:calc(38px*var(--z))}
+th{height:calc(78px*var(--z));font-size:calc(11px*var(--z));padding:3px 0;letter-spacing:.2px}
 th.team,th.pts{height:auto}
-th:not(.team):not(.pts),td.cell{width:clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px);min-width:clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)}
-td.cell{font-size:16px}
-td.pts,th.pts{width:34px;min-width:34px;max-width:34px;font-size:13px;padding:2px 1px}
-td.pts .paid{display:block;font-size:9px;line-height:1.1}
-td.team,th.team{width:90px;min-width:90px;max-width:90px;font-size:12.5px;line-height:1.15;padding:4px 5px}
+th:not(.team):not(.pts),td.cell{width:calc(clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)*var(--z));min-width:calc(clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)*var(--z))}
+td.cell{font-size:calc(16px*var(--z))}
+td.pts,th.pts{width:calc(34px*var(--z));min-width:calc(34px*var(--z));max-width:calc(34px*var(--z));font-size:calc(13px*var(--z));padding:2px 1px}
+td.pts .paid{display:block;font-size:calc(9px*var(--z));line-height:1.1}
+td.team,th.team{width:calc(96px*var(--z));min-width:calc(96px*var(--z));max-width:calc(96px*var(--z));font-size:calc(12.5px*var(--z));line-height:1.15;padding:calc(4px*var(--z)) calc(5px*var(--z))}
 }
 
 /* Horserace add-on (scoped) */
@@ -402,7 +402,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19l';
+const BUILD='build 2026-12-19m';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1451,13 +1451,14 @@ function maybeAskNotify(){
 $('myPushBtn').onclick=()=>pushEnable();
 $('homePushBtn').onclick=()=>pushEnable();
 /* Card zoom: pinch or −/+ buttons, Fit = whole card width, % tap = reset.
-   CSS zoom scales layout so sticky name column + cell taps keep working.
+   Zoom scales cell/name dimensions via --z (not CSS zoom, which
+   misplaces the sticky right name column in Firefox Android).
    Pinch suppresses the click that follows, so admin editing is untouched. */
 let cardZoom=Math.min(2.5,Math.max(.35,parseFloat(localStorage.getItem('poolZoom'))||1));
 let pinchSuppressUntil=0;
 function applyZoom(z){
   cardZoom=Math.min(2.5,Math.max(.35,z));
-  $('grid').style.zoom=cardZoom;
+  $('grid').style.setProperty('--z',cardZoom);
   $('zoomPct').textContent=Math.round(cardZoom*100)+'%';
   try{localStorage.setItem('poolZoom',cardZoom);}catch(e){}
 }
@@ -1467,7 +1468,7 @@ $('zoomOut').onclick=()=>applyZoom(cardZoom/1.2);
 $('zoomPct').onclick=()=>applyZoom(1);
 $('zoomFit').onclick=()=>{
   const wrap=$('wrap'),grid=$('grid'),prev=cardZoom;
-  grid.style.zoom=1;
+  grid.style.setProperty('--z',1);
   const avail=wrap.clientWidth-8,w=grid.offsetWidth;
   applyZoom(w>0?Math.min(1.5,avail/w):prev);
   wrap.scrollLeft=0;toast('Fit to screen — pinch or + to zoom in');
