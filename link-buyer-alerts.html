@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buyer alerts · Shiloh Valley Farm's App Store</title>
+<style>body{font-family:system-ui;background:#0b1220;color:#fff;margin:0;padding:24px}
+.card{max-width:520px;margin:auto;background:#16233c;border-radius:16px;padding:22px}
+h1{font-size:24px}button{background:#ffc400;border:0;border-radius:12px;padding:14px 18px;
+font-weight:700;font-size:17px;width:100%}input{width:100%;box-sizing:border-box;padding:14px;
+border-radius:12px;border:0;font-size:22px;text-align:center;letter-spacing:4px;margin:12px 0}
+#msg{white-space:pre-wrap;line-height:1.45}</style></head><body><div class="card">
+<h1>💬 Buyer alerts</h1>
+<p id="msg">Theron: in the App Store tap <b>Buyer inbox → Instant alerts</b>,
+then enter the 6-digit pairing code here on the same phone. This links
+instant closed-app buyer buzzes to this phone. Only you get them.</p>
+<input id="code" inputmode="numeric" maxlength="6" placeholder="000000">
+<button id="go">Pair this phone</button>
+<p>Got a buyer buzz? Open <b>Shiloh Valley Farm's App Store → Buyer inbox</b>,
+check Cash App, and send them their promo code.</p></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+firebase.initializeApp({"apiKey": "AIzaSyDC0o2Q11GSJKxylTsyDQMBDDZRx0iVi1g", "authDomain": "spades-multiplayer-65d6c.firebaseapp.com", "databaseURL": "https://spades-multiplayer-65d6c-default-rtdb.firebaseio.com", "projectId": "spades-multiplayer-65d6c", "storageBucket": "spades-multiplayer-65d6c.firebasestorage.app", "messagingSenderId": "402065821930", "appId": "1:402065821930:web:0f5e76ba3c3ee9bc824793"});
+const db=firebase.database();let uid=null;
+firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;});
+document.getElementById('go').onclick=async()=>{
+ const msg=document.getElementById('msg');
+ const code=document.getElementById('code').value.trim();
+ if(!/^\d{6}$/.test(code)){msg.textContent='Enter the 6-digit code from the App Store.';return;}
+ try{
+  if(!uid){const c=await firebase.auth().signInAnonymously();uid=c.user.uid;}
+  let perm=Notification.permission;
+  if(perm==='default')perm=await Notification.requestPermission();
+  if(perm!=='granted'){msg.textContent='Notifications are blocked on this phone. Allow them, then pair again.';return;}
+  const tok=await firebase.messaging().getToken({vapidKey:'BKwmI-dy5JBzPoN1fQNN50k89tTGWarYQiecOGRI3sWX8CJhD2z1vc28YmsC9OdOOaqusV5cVY805Iei-zMRDvI'});
+  if(!tok)throw new Error('no push token');
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('poolPushToken')||'null');}catch(e){}
+  if(!(saved&&saved.token===tok&&saved.uid===uid)){
+    const ref=db.ref('pushTokens/'+uid).push();
+    await ref.set({token:tok,at:Date.now()});
+    localStorage.setItem('poolPushToken',JSON.stringify({key:ref.key,token:tok,uid}));
+  }
+  await db.ref('appStoreAdmin/current/notifyUid').set({uid:uid,code:code});
+  msg.textContent='✅ Paired. Buyer messages will buzz this phone even when everything is closed. Send yourself a test from the App Store Buy screen to prove it.';
+ }catch(e){msg.textContent='Pairing failed: '+(e.message||e)+'\nCheck the code is fresh (10 minutes) and try again.';}
+};
+</script></body></html>
