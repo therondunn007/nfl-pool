@@ -18,7 +18,7 @@ table{border-collapse:collapse;background:#fff;color:#111;min-width:100%;--z:1}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:calc(44px*var(--z));height:calc(44px*var(--z));font-size:calc(15px*var(--z))}
 th{background:#e8f5e9;font-size:calc(12px*var(--z));padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:calc(96px*var(--z));position:sticky;top:0;z-index:3;overflow:hidden}
 th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
-td.team{text-align:right;padding:calc(4px*var(--z)) calc(8px*var(--z));font-size:calc(14px*var(--z));font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.15;background:#f7f7f7;position:sticky;right:0;z-index:2;min-width:calc(96px*var(--z));max-width:calc(150px*var(--z));overflow:visible;box-shadow:-3px 0 4px #0002}
+td.team{text-align:left;padding:calc(4px*var(--z)) calc(10px*var(--z)) calc(4px*var(--z)) calc(8px*var(--z));font-size:calc(14px*var(--z));font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.15;background:#f7f7f7;position:sticky;right:0;z-index:2;min-width:calc(96px*var(--z));max-width:calc(150px*var(--z));overflow:visible;box-shadow:-3px 0 4px #0002}
 th.team{position:sticky;right:0;top:0;z-index:5;box-shadow:-3px 0 4px #0002}
 td.pts{position:sticky;left:0;z-index:2;box-shadow:3px 0 4px #0002}
 th.pts{position:sticky;left:0;top:0;z-index:5;box-shadow:3px 0 4px #0002}
@@ -101,19 +101,31 @@ small{opacity:.8}
 .rolebox.admin{border-color:#b45309;background:#fffbeb}
 .warn{color:#92400e;font-weight:700}
 .linkbox{word-break:break-all;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13px}
-/* Portrait fit: shrink game columns to the screen (floor 22px so X/O stay
-   clearly readable); name column stays sticky on the right. Landscape untouched. */
+/* Portrait fit (19n): NO sticky side columns and NO sideways scroll —
+   Firefox Android misplaces sticky-right cells, and a short name ("Sp",
+   the real TYPG player) right-aligned at the edge looked cut off.
+   Fixed table layout at exactly screen width: Pts + Team get fixed
+   widths, game columns share what's left, names left-aligned with real
+   padding and wrap. Zoom scales fonts/row height only, so the name
+   column can never slide off screen at any zoom. */
 @media (orientation:portrait) and (max-width:700px){
-#wrap{padding:0 4px calc(var(--barH,0px) + 16px)}
-th,td{min-width:0;height:calc(38px*var(--z))}
-th{height:calc(78px*var(--z));font-size:calc(11px*var(--z));padding:3px 0;letter-spacing:.2px}
-th.team,th.pts{height:auto}
-th:not(.team):not(.pts),td.cell{width:calc(clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)*var(--z));min-width:calc(clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)*var(--z))}
-td.cell{font-size:calc(16px*var(--z))}
-td.pts,th.pts{width:calc(34px*var(--z));min-width:calc(34px*var(--z));max-width:calc(34px*var(--z));font-size:calc(13px*var(--z));padding:2px 1px}
+#wrap{padding:0 4px calc(var(--barH,0px) + 16px);overflow-x:hidden}
+table{table-layout:fixed;width:100%;min-width:0}
+th,td{min-width:0;height:auto;min-height:calc(38px*var(--z))}
+th{height:calc(78px*var(--z));font-size:clamp(9px,calc(11px*var(--z)),14px);padding:3px 0;letter-spacing:.2px}
+th.team,th.pts{height:auto;position:sticky;top:0}
+th:not(.team):not(.pts),td.cell{width:auto;min-width:0}
+td.cell{font-size:clamp(11px,calc(16px*var(--z)),22px);height:calc(38px*var(--z))}
+td.pts,th.pts{position:static;width:38px;min-width:38px;max-width:38px;font-size:clamp(11px,calc(13px*var(--z)),17px);padding:2px 1px;box-shadow:none}
 td.pts .paid{display:block;font-size:calc(9px*var(--z));line-height:1.1}
-td.team,th.team{width:calc(96px*var(--z));min-width:calc(96px*var(--z));max-width:calc(96px*var(--z));font-size:calc(12.5px*var(--z));line-height:1.15;padding:calc(4px*var(--z)) calc(5px*var(--z))}
+td.team,th.team{position:static;width:92px;min-width:92px;max-width:92px;font-size:clamp(11px,calc(13px*var(--z)),18px);line-height:1.2;padding:5px 10px 5px 8px;box-shadow:none;text-align:left}
+th.team{position:sticky;top:0}
 }
+/* Loading line gets its own space — never sits on the push button. */
+#poolList{min-height:30px;margin:10px 0 4px}
+#poolList p{margin:0;line-height:1.4}
+#homePushBtn{margin-top:10px}
+#hr-raceList{min-height:10px}
 
 /* Horserace add-on (scoped) */
 #gameSwitch{display:inline-flex;gap:4px;background:#062e21;border:1px solid #ffffff55;border-radius:12px;padding:3px}
@@ -402,7 +414,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19m';
+const BUILD='build 2026-12-19n';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1383,20 +1395,36 @@ $('adminBtn').onclick=()=>{
    Also: re-register on every open when permission is already granted
    (tokens/uids rotate; the old one-shot ask never refreshed), and show
    foreground pushes as a toast (FCM does not display them itself). */
-let pushRegState='unknown',pushRegBusy=false;
+/* 19n: never flip green->red on reload. Firefox PWA pull-refresh can
+   reset permission/storage context, and re-registering takes a moment —
+   during that window a phone that was ON must stay green (checking),
+   not flash red "Enable". Cached ON state (token cache / poolPushOn)
+   paints green immediately; red is only for never-enabled or blocked. */
+function pushCacheOn(){try{
+  if(localStorage.getItem('poolPushOn')==='1')return true;
+  const t=JSON.parse(localStorage.getItem('poolPushToken')||'null');
+  return !!(t&&t.token);}catch(e){return false;}}
+let pushRegState=pushCacheOn()?'cached':'unknown',pushRegBusy=false,pushRetries=0;
 function renderMyPush(){
   const perm=('Notification'in window)?Notification.permission:'unsupported';
-  const lbl=perm==='unsupported'?'❌ Notifications not supported on this browser'
-    :perm==='denied'?'❌ Notifications blocked — allow in browser/site settings'
-    :pushRegState==='on'?'✅ Notifications ON for this phone'
-    :pushRegState==='working'?'⏳ Registering this phone…'
-    :pushRegState==='error'?'❌ Registration failed — tap to retry'
-    :'❌ Enable notifications';
-  const cls=pushRegState==='on'?'push-on':pushRegState==='working'?'push-busy':'push-off';
+  const cached=pushCacheOn();
+  let lbl,cls,dis=false;
+  if(perm==='unsupported'){lbl='❌ Notifications not supported on this browser';cls='push-off';dis=true;}
+  else if(perm==='denied'){lbl='❌ Notifications blocked — allow in browser/site settings';cls='push-off';dis=true;}
+  else if(pushRegState==='on'){lbl='✅ Notifications ON for this phone';cls='push-on';dis=true;}
+  else if(perm==='granted'||cached){
+    /* Known-on phone, still (re)registering or permission context reset:
+       stay green, never red. Tap re-confirms if permission was reset. */
+    cls='push-on';
+    if(pushRegState==='working'||perm==='granted'){lbl='✅ Notifications ON for this phone';dis=perm==='granted';}
+    else lbl='✅ Notifications ON — tap to re-enable on this phone';
+  }
+  else if(pushRegState==='working'){lbl='⏳ Registering this phone…';cls='push-busy';dis=true;}
+  else if(pushRegState==='error'){lbl='❌ Registration failed — tap to retry';cls='push-off';}
+  else{lbl='❌ Enable notifications';cls='push-off';}
   ['myPushBtn','hr-myPushBtn','hr-myPushBtn2','homePushBtn'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
-    x.className=cls;
-    x.disabled=perm==='unsupported'||perm==='denied'||pushRegState==='on'||pushRegState==='working';}});
-  const hl=$('hr-myPushLbl');if(hl)hl.textContent=pushRegState==='on'?'Race approvals and race updates will buzz this phone, even closed.':'';
+    x.className=cls;x.disabled=dis;}});
+  const hl=$('hr-myPushLbl');if(hl)hl.textContent=(pushRegState==='on'||cached)&&perm!=='denied'?'Race approvals and race updates will buzz this phone, even closed.':'';
 }
 async function pushRegister(){
   if(pushRegBusy||!uid||!('Notification'in window)||!('serviceWorker'in navigator))return false;
@@ -1419,9 +1447,17 @@ async function pushRegister(){
         db.ref('pushTokens/'+uid+'/'+saved.key).remove().catch(()=>{});
       try{localStorage.setItem('poolPushToken',JSON.stringify({key:ref.key,token:tok,uid}));}catch(e){}
     }
-    pushRegState='on';pushRegBusy=false;renderMyPush();return true;
-  }catch(e){pushRegState='error';pushRegBusy=false;renderMyPush();return false;}
+    try{localStorage.setItem('poolPushOn','1');}catch(e){}
+    pushRegState='on';pushRegBusy=false;pushRetries=0;renderMyPush();return true;
+  }catch(e){pushRegBusy=false;
+    /* Transient failure on a known-on phone: stay green, retry quietly. */
+    if(pushCacheOn()&&pushRetries<3){pushRetries++;pushRegState='working';renderMyPush();
+      setTimeout(()=>pushRegister(),4000*pushRetries);}
+    else{pushRegState=pushCacheOn()?'cached':'error';renderMyPush();}
+    return false;}
 }
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&uid&&('Notification'in window)&&Notification.permission==='granted'&&pushRegState!=='on')pushRegister();});
 async function pushEnable(){
   if(!('Notification'in window))return toast('Notifications not supported on this browser');
   let perm=Notification.permission;
