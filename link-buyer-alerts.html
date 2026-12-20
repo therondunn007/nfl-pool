@@ -13,8 +13,9 @@ then enter the 6-digit pairing code here on the same phone. This links
 instant closed-app buyer buzzes to this phone. Only you get them.</p>
 <input id="code" inputmode="numeric" maxlength="6" placeholder="000000">
 <button id="go">Pair this phone</button>
-<p>Got a buyer buzz? Open <b>Shiloh Valley Farm's App Store → Buyer inbox</b>,
-check Cash App, and send them their promo code.</p></div>
+<p>Got a buyer buzz? Tap below to go straight to your inbox,
+check Cash App, and send them their promo code.</p>
+<button id="inbox" style="margin-top:6px">📬 Open Buyer inbox</button></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -22,6 +23,18 @@ check Cash App, and send them their promo code.</p></div>
 <script>
 firebase.initializeApp({"apiKey": "AIzaSyDC0o2Q11GSJKxylTsyDQMBDDZRx0iVi1g", "authDomain": "spades-multiplayer-65d6c.firebaseapp.com", "databaseURL": "https://spades-multiplayer-65d6c-default-rtdb.firebaseio.com", "projectId": "spades-multiplayer-65d6c", "storageBucket": "spades-multiplayer-65d6c.firebasestorage.app", "messagingSenderId": "402065821930", "appId": "1:402065821930:web:0f5e76ba3c3ee9bc824793"});
 const db=firebase.database();let uid=null;
+// Push tap lands here with ?inbox=1: jump straight into the
+// store app's Buyer inbox (shilohstore://inbox). Chrome may
+// need a tap for custom schemes, so the button is the fallback.
+const INBOX='intent://inbox#Intent;scheme=shilohstore;'+
+ 'package=com.therondunn007.appstore;end';
+document.getElementById('inbox').onclick=()=>{location.href=INBOX;};
+if(new URLSearchParams(location.search).get('inbox')==='1'){
+ document.getElementById('msg').textContent=
+  '💬 New buyer message — opening your Buyer inbox… '+
+  'If it does not open, tap 📬 Open Buyer inbox below.';
+ setTimeout(()=>{location.href=INBOX;},350);
+}
 firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;});
 document.getElementById('go').onclick=async()=>{
  const msg=document.getElementById('msg');
