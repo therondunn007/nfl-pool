@@ -101,25 +101,23 @@ small{opacity:.8}
 .rolebox.admin{border-color:#b45309;background:#fffbeb}
 .warn{color:#92400e;font-weight:700}
 .linkbox{word-break:break-all;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13px}
-/* Portrait fit (19n): NO sticky side columns and NO sideways scroll —
-   Firefox Android misplaces sticky-right cells, and a short name ("Sp",
-   the real TYPG player) right-aligned at the edge looked cut off.
-   Fixed table layout at exactly screen width: Pts + Team get fixed
-   widths, game columns share what's left, names left-aligned with real
-   padding and wrap. Zoom scales fonts/row height only, so the name
-   column can never slide off screen at any zoom. */
-@media (orientation:portrait) and (max-width:700px){
-#wrap{padding:0 4px calc(var(--barH,0px) + 16px);overflow-x:hidden}
-table{table-layout:fixed;width:100%;min-width:0}
-th,td{min-width:0;height:auto;min-height:calc(38px*var(--z))}
-th{height:calc(78px*var(--z));font-size:clamp(9px,calc(11px*var(--z)),14px);padding:3px 0;letter-spacing:.2px}
-th.team,th.pts{height:auto;position:sticky;top:0}
+/* Card zoom (19o): capped 50–150%. Table width grows past 100% only
+   above 100% zoom (sideways scroll then); at/below 100% it fits the
+   screen exactly. No sticky side columns, no rotated headers — both
+   ghosted/overlapped in Firefox Android while pinching. Row height is
+   auto (padding + line-height), so wrapped names grow their row
+   instead of overlapping the next one. */
+@media (max-width:900px){
+#wrap{padding:0 4px calc(var(--barH,0px) + 16px);overflow:auto}
+table{table-layout:fixed;width:calc(100% * max(1,var(--z)));min-width:100%}
+th,td{min-width:0;height:auto}
+th{height:clamp(54px,calc(78px*var(--z)),117px);font-size:clamp(9px,calc(11px*var(--z)),15px);line-height:1.1;padding:3px 0;letter-spacing:.2px;writing-mode:vertical-rl;writing-mode:sideways-lr;transform:none;white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:3;background:#e8f5e9}
+th.team,th.pts{height:auto;writing-mode:horizontal-tb;white-space:normal}
 th:not(.team):not(.pts),td.cell{width:auto;min-width:0}
-td.cell{font-size:clamp(11px,calc(16px*var(--z)),22px);height:calc(38px*var(--z))}
-td.pts,th.pts{position:static;width:38px;min-width:38px;max-width:38px;font-size:clamp(11px,calc(13px*var(--z)),17px);padding:2px 1px;box-shadow:none}
-td.pts .paid{display:block;font-size:calc(9px*var(--z));line-height:1.1}
-td.team,th.team{position:static;width:92px;min-width:92px;max-width:92px;font-size:clamp(11px,calc(13px*var(--z)),18px);line-height:1.2;padding:5px 10px 5px 8px;box-shadow:none;text-align:left}
-th.team{position:sticky;top:0}
+td.cell{font-size:clamp(10px,calc(16px*var(--z)),23px);line-height:1.15;padding:calc(7px*var(--z)) 0}
+td.pts,th.pts{position:static;width:clamp(30px,calc(38px*var(--z)),57px);min-width:0;max-width:none;font-size:clamp(10px,calc(13px*var(--z)),18px);line-height:1.15;padding:4px 1px;box-shadow:none;overflow-wrap:break-word}
+td.pts .paid{display:block;font-size:clamp(8px,calc(9px*var(--z)),13px);line-height:1.1}
+td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-width:0;max-width:none;font-size:clamp(9px,calc(13px*var(--z)),19px);line-height:1.2;padding:5px 10px 5px 8px;box-shadow:none;text-align:left;overflow-wrap:break-word;word-break:normal;hyphens:none}
 }
 /* Loading line gets its own space — never sits on the push button. */
 #poolList{min-height:30px;margin:10px 0 4px}
@@ -414,7 +412,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19n';
+const BUILD='build 2026-12-19o';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1490,27 +1488,30 @@ $('homePushBtn').onclick=()=>pushEnable();
    Zoom scales cell/name dimensions via --z (not CSS zoom, which
    misplaces the sticky right name column in Firefox Android).
    Pinch suppresses the click that follows, so admin editing is untouched. */
-let cardZoom=Math.min(2.5,Math.max(.35,parseFloat(localStorage.getItem('poolZoom'))||1));
+let cardZoom=Math.min(1.5,Math.max(.5,parseFloat(localStorage.getItem('poolZoom'))||1));
 let pinchSuppressUntil=0;
 function applyZoom(z){
-  cardZoom=Math.min(2.5,Math.max(.35,z));
+  cardZoom=Math.min(1.5,Math.max(.5,z));
   $('grid').style.setProperty('--z',cardZoom);
   $('zoomPct').textContent=Math.round(cardZoom*100)+'%';
   try{localStorage.setItem('poolZoom',cardZoom);}catch(e){}
 }
 applyZoom(cardZoom);
-$('zoomIn').onclick=()=>applyZoom(cardZoom*1.2);
-$('zoomOut').onclick=()=>applyZoom(cardZoom/1.2);
+$('zoomIn').onclick=()=>applyZoom(cardZoom*1.15);
+$('zoomOut').onclick=()=>applyZoom(cardZoom/1.15);
 $('zoomPct').onclick=()=>applyZoom(1);
 $('zoomFit').onclick=()=>{
   const wrap=$('wrap'),grid=$('grid'),prev=cardZoom;
   grid.style.setProperty('--z',1);
   const avail=wrap.clientWidth-8,w=grid.offsetWidth;
-  applyZoom(w>0?Math.min(1.5,avail/w):prev);
+  applyZoom(w>0?Math.min(1.5,Math.max(.5,avail/w)):prev);
   wrap.scrollLeft=0;toast('Fit to screen — pinch or + to zoom in');
 };
 (function(){
-  const wrap=$('wrap'),pts=new Map();let startDist=0,startZoom=1,pinching=false;
+  const wrap=$('wrap'),pts=new Map();let startDist=0,startZoom=1,pinching=false,rafId=0,pendingZoom=null;
+  const queueZoom=z=>{pendingZoom=z;if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;if(pendingZoom!==null)applyZoom(pendingZoom);pendingZoom=null;});};
+  wrap.addEventListener('gesturestart',e=>e.preventDefault());
+  wrap.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
   const dist=()=>{const p=[...pts.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
   wrap.addEventListener('pointerdown',e=>{
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1521,7 +1522,7 @@ $('zoomFit').onclick=()=>{
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinching&&pts.size>=2&&startDist>0){
       e.preventDefault();
-      applyZoom(startZoom*dist()/startDist);
+      queueZoom(startZoom*Math.pow(dist()/startDist,.9));
       pinchSuppressUntil=Date.now()+500;
     }
   },{passive:false});
