@@ -268,7 +268,7 @@ refreshInstallBtn();
 <p><small>Every pool on here — tap Join to open one. You choose player or admin when it opens.</small></p>
 <div id="poolList"><p><small>Loading pools…</small></p></div>
 <p><button id="homePushBtn" class="ghost">Enable notifications</button> <span id="homePushLbl"><small>Green check = this phone buzzes for pool approvals + card updates, even closed.</small></span></p>
-<hr><div id="poolAdminBox"></div>
+<hr><div id="poolAdminBox"><h2>👑 Loading admin…</h2><p><small>Checking who runs the boards.</small></p></div>
 <h2 id="poolCreateHead">Start a pool</h2>
 <div class="row"><input id="creatorNameIn" placeholder="Your name (who is asking?)" maxlength="30"></div>
 <p><small id="poolCreateNote"></small></p>
@@ -303,7 +303,7 @@ refreshInstallBtn();
 <circle cx="112" cy="36" r="2.6" fill="#dc2626" stroke="none"/>
 <path d="M124 34 L134 40 L120 46 M20 90 Q60 84 120 90" stroke-dasharray="4 5"/>
 </svg></div><section id="hr-home" class="card hr-card hidden">
-<div id="hr-adminBox"></div>
+<div id="hr-adminBox"><h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p></div>
 <hr><h2 id="hr-createHead">Start a race</h2>
 <label>Your name<input id="hr-creatorName" maxlength="30" placeholder="Who is asking for this race?"></label>
 <label>Race name<input id="hr-titleIn" value="HORSERACE" maxlength="40"></label>
@@ -402,7 +402,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19k';
+const BUILD='build 2026-12-19l';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -500,6 +500,7 @@ function init(){
     $('home').classList.remove('hidden');$('subtitle').textContent=BUILD;startPoolList();maybeAskNotify();}
 }
 $('createBtn').onclick=async()=>{
+  if(!hrAdminLoaded)return toast('Loading admin — one second');
   if(!hrGlobalAdmin)return toast('Set up the admin first — Horserace tab, top of the screen');
   const mine=hrIsGlobalAdmin();
   const creator=normName($('creatorNameIn').value).slice(0,30)||(mine?hrAdminName():'');
@@ -690,6 +691,13 @@ async function poolCancelRequest(c){if(!confirm('Cancel your pool request '+c+'?
   toast('Pool request '+c+' cancelled');}
 function poolRenderAdminBox(){const box=$('poolAdminBox');if(!box)return;
   const head=$('poolCreateHead'),note=$('poolCreateNote'),btn=$('createBtn');
+  if(!hrAdminLoaded){ /* never flash "setup needed" before Firebase answers */
+    box.innerHTML=hrCachedAdmin?'<h2>👑 Admin: '+esc(hrCachedAdmin.name)+'</h2><p><small>Loading…</small></p>'
+      :'<h2>👑 Loading admin…</h2><p><small>Checking who runs the boards.</small></p>';
+    if(head)head.textContent='Start a pool';
+    if(btn)btn.textContent='Create pool';
+    if(note)note.textContent='Loading…';
+    return;}
   if(!hrGlobalAdmin){
     box.innerHTML='<h2>👑 Admin setup needed</h2><p><small>No admin is set up yet. The admin claims it first at the top of the <b>Horserace</b> screen (name + private code) — after that, every new pool and race needs their approval. Existing pools keep working.</small></p>';
     if(head)head.textContent='Start a pool';
@@ -1509,10 +1517,22 @@ let hrWatcherSet=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=fa
    horseraceAdmin/current {uid,name,passCode}. Transfer = successor logs in
    with the admin code and their own name on their device. */
 let hrGlobalAdmin=null,hrAdminRef=null,hrWasPending=false,hrListRows=[],hrAdminCode='';
+/* Admin state starts UNKNOWN, not "none": until the first Firebase snapshot
+   lands we show neutral loading (or the last admin this phone saw, cached
+   below) — never "Admin setup needed", which flashed on every open even
+   though Horserace was already admin. Cache is display-only; authority
+   still comes from the live snapshot + database rules. */
+let hrAdminLoaded=false;
+let hrCachedAdmin=null;
+try{const c=JSON.parse(localStorage.getItem('boardsAdminCache')||'null');
+ if(c&&c.name)hrCachedAdmin={uid:c.uid||'',name:String(c.name).slice(0,30)};}catch(e){}
+function hrCacheAdmin(a){hrCachedAdmin=a&&a.name?{uid:a.uid||'',name:String(a.name).slice(0,30)}:null;
+ try{if(hrCachedAdmin)localStorage.setItem('boardsAdminCache',JSON.stringify(hrCachedAdmin));
+ else localStorage.removeItem('boardsAdminCache');}catch(e){}}
 function hrIsGlobalAdmin(){return !!(uid&&hrGlobalAdmin&&hrGlobalAdmin.uid===uid)}
-function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||'the admin'}
+function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||(hrCachedAdmin&&hrCachedAdmin.name)||'the admin'}
 function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/current');
- hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;
+ hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;hrAdminLoaded=true;hrCacheAdmin(hrGlobalAdmin);
   if(hrIsGlobalAdmin())db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
   hrRenderAdminBox();hrRenderRaceList();poolRenderAdminBox();hrRenderAlert();if(hrRace)hrRender();});}
 
@@ -1599,6 +1619,12 @@ function hrRenderAlert(){
 }
 function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
  const head=$('hr-createHead'),note=$('hr-createNote'),btn=$('hr-createBtn');
+ if(!hrAdminLoaded){ /* never flash "set up admin" before Firebase answers */
+  box.innerHTML=hrCachedAdmin?'<h2>👑 Admin: '+esc(hrCachedAdmin.name)+'</h2><p class="small">Loading…</p>'
+    :'<h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p>';
+  if(head)head.textContent='Start a race';if(btn)btn.textContent='Create race';
+  if(note)note.textContent='Loading…';
+  return;}
  if(!hrGlobalAdmin){
   box.innerHTML='<h2>👑 Set up the admin (first time)</h2><p class="small">No Horserace admin yet. <b>Only the admin</b> should do this first step — after that, every new race needs the admin’s approval, and only the admin can hand the job over.</p>'+
   '<label>Admin name<input id="hr-bootName" maxlength="30" placeholder="e.g. Horserace"></label>'+
@@ -1637,7 +1663,8 @@ function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
  if(head)head.textContent='Request a race';if(btn)btn.textContent='📩 Request race approval';
  if(note)note.textContent='Your race goes to '+hrAdminName()+' for approval. You will see “waiting” until it is approved.';
 }
-async function hrAdminLogin(nameRaw,codeRaw){if(!hrGlobalAdmin)return toast('No admin set up yet');
+async function hrAdminLogin(nameRaw,codeRaw){if(!hrAdminLoaded)return toast('Loading admin — one second');
+ if(!hrGlobalAdmin)return toast('No admin set up yet');
  const code=hrNormCode(codeRaw);if(!code)return toast('Enter the admin code');
  const name=(nameRaw||'').trim().slice(0,30)||hrAdminName();
  try{await db.ref('horseraceAdmin/current').set({uid,name,claimCode:code,updated:Date.now()});
@@ -1688,6 +1715,7 @@ function hrRenderRaceList(){const el=$('hr-raceList');if(!el)return;
  document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>hrApproveRace(b.dataset.approve));
  document.querySelectorAll('[data-deny]').forEach(b=>b.onclick=()=>hrDenyRace(b.dataset.deny));}
 $('hr-createBtn').onclick=async()=>{
+ if(!hrAdminLoaded)return toast('Loading admin — one second');
  if(!hrGlobalAdmin)return toast('Set up the admin first (top of this screen)');
  const creator=($('hr-creatorName').value.trim().slice(0,30))||(hrIsGlobalAdmin()?hrAdminName():'');
  if(!creator)return toast('Type your name so '+hrAdminName()+' knows who is asking');
