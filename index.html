@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Horserace's Boards — NFL Pool + Horserace</title><meta name="application-name" content="Horserace's Boards"><meta name="apple-mobile-web-app-title" content="Horserace's Boards"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0b3d2e">
+<meta name="theme-color" content="#0b3d2e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff;display:flex;flex-direction:column;height:100dvh}
 header{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
@@ -179,7 +179,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrDoodle .buck{position:absolute;right:8px;top:26px;font-size:17px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
 </style></head><body>
 <header><div><div class="brand">🏇 Horserace's Boards</div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
-<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><span id="role" class="sub"></span>
+<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><button id="installBtn" style="background:#22c55e;color:#fff;font-size:16px;padding:11px 16px">📲 Install app</button><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
 <button class="ghost" id="zoomOut" aria-label="Zoom out">−</button>
@@ -189,6 +189,33 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button class="ghost hidden" id="homeBtn" title="Back to the pools list">← Pools</button>
 <button class="ghost hidden" id="shareBtn">Share / QR</button>
 <button class="ghost hidden" id="adminBtn">Admin</button></header>
+<div id="installHelp" class="card hidden" style="margin:8px"><h2>📲 Install Horserace's Boards</h2><p id="installHelpText"></p><p><button id="installGo">📲 Install now</button> <button id="installClose" class="ghost" style="background:#e5e7eb;color:#111">Not now</button></p></div>
+<script>/* ===== PWA install ===== */
+let deferredInstall=null;
+function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+function installInstructions(){
+ const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/.test(ua))return 'On iPhone/iPad: tap the Share button (square with arrow up) at the bottom of Safari, scroll down, tap "Add to Home Screen", then tap Add.';
+ if(/SamsungBrowser/.test(ua))return 'In Samsung Internet: tap the ☰ menu at the bottom, tap "Add page to", then "Home screen", then Add.';
+ return 'In Chrome: tap the ⋮ menu (top right), tap "Install app" — if you don\'t see that, tap "Add to Home screen" — then tap Install/Add. If neither shows, close this tab, reopen the link in Chrome (not inside another app), wait a few seconds, and try again.';
+}
+function refreshInstallBtn(){
+ const b=document.getElementById('installBtn');if(!b)return;
+ b.classList.toggle('hidden',isStandalone());
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;refreshInstallBtn();});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;refreshInstallBtn();const h=document.getElementById('installHelp');if(h)h.classList.add('hidden');});
+async function doInstall(){
+ if(deferredInstall){deferredInstall.prompt();try{const r=await deferredInstall.userChoice;if(r&&r.outcome==='accepted')deferredInstall=null;}catch(e){}refreshInstallBtn();return;}
+ const h=document.getElementById('installHelp');document.getElementById('installHelpText').textContent=installInstructions();h.classList.remove('hidden');h.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('DOMContentLoaded',()=>{refreshInstallBtn();
+ const b=document.getElementById('installBtn');if(b)b.onclick=doInstall;
+ const g=document.getElementById('installGo');if(g)g.onclick=doInstall;
+ const c=document.getElementById('installClose');if(c)c.onclick=()=>document.getElementById('installHelp').classList.add('hidden');
+});
+refreshInstallBtn();
+</script>
 
 <div id="home" class="card hidden">
 <div id="resumePool" class="hidden" aria-label="Resume your last pool"></div>
@@ -330,7 +357,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19g';
+const BUILD='build 2026-12-19h';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1422,6 +1449,7 @@ $('zoomFit').onclick=()=>{
     if(Date.now()<pinchSuppressUntil){e.stopPropagation();e.preventDefault();}
   },true);
 })();
+
 if('serviceWorker'in navigator){
   // Auto-update: check for a newer app version on every open, and reload
   // once when a new service worker takes over, so installed phones don't
