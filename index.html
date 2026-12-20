@@ -416,7 +416,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20q';
+const BUILD='build 2026-12-20r';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -458,13 +458,64 @@ async function setNotifyEnabled(turnOn){
 let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null,poolWasOpen=false,poolWasPending=false;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
-// continue as player (watch-only) or log in as admin with the pool admin code
-// (meta.passCode, set at creation, changeable / pass-off by giving it out).
+// continue as player (watch-only) or log in as admin with the pool admin code.
+// The code lives in nflPoolSecrets/<pool>/passCode (readable only by the pool
+// admin and the current global admin) — NOT in meta, which every signed-in
+// phone can read. Claim attempts go to nflPoolSecrets/<pool>/claims/<uid>,
+// which nobody can read back; the rules compare them against the secret.
 function poolUrl(c){return location.origin+location.pathname+'?pool='+c;}
 function normAdminCode(s){return String(s||'').trim().toUpperCase();}
 function adminCodeMatches(p,entered){
+  // Legacy pre-check only, for pools not yet migrated off meta.passCode.
+  // The real check is in the database rules against the secret node.
   const want=normAdminCode(entered);
   return !!(want&&p&&p.meta&&p.meta.passCode&&want===normAdminCode(p.meta.passCode));
+}
+let poolAdminCode='',poolAdminCodeFor='';
+const poolSecretMigrating={};
+function poolSecretRef(c){return db.ref('nflPoolSecrets/'+c);}
+// Move a legacy meta.passCode/claimCode into the secret node, then scrub the
+// readable meta copies. Runs for the pool admin on open, and as a sweep for
+// the global admin over every pool in the list (first open after the rules
+// publish scrubs them all). A legacy meta.passCode wins over an existing
+// secret (it means an old client changed the code last); a claimCode-only
+// leftover only seeds a missing secret. On any failure the legacy values are
+// left in place — nothing is scrubbed until the secret is safely written.
+async function migratePoolSecret(c,p,depth){
+  if(!c||!p||!p.meta)return;
+  if(poolSecretMigrating[c]){ /* admin panel waits for the in-flight run */
+    if((depth||0)>=20)return;
+    await new Promise(r=>setTimeout(r,150));
+    return migratePoolSecret(c,p,(depth||0)+1);}
+  const mine=p.meta.adminUid===uid;
+  if(!mine&&!hrIsGlobalAdmin())return;
+  const legacyPass=p.meta.passCode?normAdminCode(p.meta.passCode):'';
+  const legacyClaim=p.meta.claimCode?normAdminCode(p.meta.claimCode):'';
+  if(!legacyPass&&!legacyClaim){
+    if(mine&&poolAdminCodeFor!==c){
+      try{const snap=await poolSecretRef(c).child('passCode').once('value');
+        poolAdminCode=snap.val()||'';poolAdminCodeFor=c;}catch(e){}
+    }
+    return;
+  }
+  poolSecretMigrating[c]=true;
+  try{
+    const snap=await poolSecretRef(c).child('passCode').once('value');
+    let secret=snap.val()||'';
+    if(legacyPass&&legacyPass!==secret){
+      await poolSecretRef(c).child('passCode').set(legacyPass);secret=legacyPass;
+    }else if(!secret&&legacyClaim){
+      await poolSecretRef(c).child('passCode').set(legacyClaim);secret=legacyClaim;
+    }
+    await db.ref('nflPools/'+c+'/meta').update({passCode:null,claimCode:null});
+    if(mine){poolAdminCode=secret;poolAdminCodeFor=c;}
+  }catch(e){/* leave legacy in place; retry on a later open */}
+  finally{delete poolSecretMigrating[c];}
+}
+function sweepPoolSecrets(){
+  if(!hrIsGlobalAdmin())return;
+  poolRows.forEach(([c,p])=>{
+    if(p.meta.passCode||p.meta.claimCode)migratePoolSecret(c,p);});
 }
 // What to do when this device opens the pool, given its remembered choice.
 // 'admin' = this device is the admin device | 'player' = remembered player |
@@ -520,7 +571,7 @@ $('createBtn').onclick=async()=>{
   const creator=normName($('creatorNameIn').value).slice(0,30)||(mine?hrAdminName():'');
   if(!creator)return toast('Type your name so '+hrAdminName()+' knows who is asking');
   const adminCode=normAdminCode($('adminCodeIn').value);
-  if(adminCode.length<4)return toast('Set an admin code (4+ characters)');
+  if(adminCode.length<4||adminCode.length>64)return toast('Set an admin code (4-64 characters)');
   const weekEndsAt=parseLocalInput($('weekEndIn').value);
   if(!weekEndsAt)return toast('Confirm when the week ends — delete stays locked until then');
   if(weekEndsAt<=Date.now())return toast('Week end is in the past — pick when this week actually ends');
@@ -536,13 +587,22 @@ $('createBtn').onclick=async()=>{
      the global admin as adminUid (so the creator can't run it early) and
      requestedAdminUid = creator — on Approve, adminUid hands to the
      creator, who then runs it with the admin code they set here. */
-  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:normalizeBuyin($('buyIn').value),description:cleanMoneyText(normName($('descIn').value).slice(0,120)),weekEndsAt,notifyEnabled:false,status:mine?'approved':'pending',requestedBy:uid,requestedByName:creator,requestedAdminUid:uid,adminUid:mine?uid:hrGlobalAdmin.uid,adminName:hrAdminName(),passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:normalizeBuyin($('buyIn').value),description:cleanMoneyText(normName($('descIn').value).slice(0,120)),weekEndsAt,notifyEnabled:false,status:mine?'approved':'pending',requestedBy:uid,requestedByName:creator,requestedAdminUid:uid,adminUid:mine?uid:hrGlobalAdmin.uid,adminName:hrAdminName(),created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  // Seed the admin code into the secret node (rules: pool admin, global
+  // admin, or the pending pool's creator seeding it once). Pool first, so
+  // the rules can see who is allowed to seed it.
+  let secretOk=false;
+  for(let i=0;i<2&&!secretOk;i++){
+    try{await poolSecretRef(code).child('passCode').set(adminCode);secretOk=true;}
+    catch(e){}}
+  if(mine){poolAdminCode=secretOk?adminCode:'';poolAdminCodeFor=code;}
+  const secretWarn=secretOk?'':' ⚠️ Admin code did not save — set it under Admin'+(mine?'':' after approval')+'.';
   if(mine){rememberRole(code,'admin');joinIntent='admin';
-    openPool(code); toast('Pool '+code+' created — push is off — tap the Notifications button on the card when the card is ready');}
+    openPool(code); toast('Pool '+code+' created — push is off — tap the Notifications button on the card when the card is ready'+secretWarn);}
   else{poolRememberMyPending(code,$('weekIn').value||'NFL POOL');
     poolNotifyApi(code,'pool-request');
     joinIntent='';openPool(code);
-    toast('📩 Request sent — waiting for '+hrAdminName()+' to approve pool '+code);}
+    toast('📩 Request sent — waiting for '+hrAdminName()+' to approve pool '+code+secretWarn);}
 };
 $('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!c)return;rememberRole(c,'player');joinIntent='player';openPool(c);};
 $('joinAdminBtn').onclick=()=>{const c=($('joinAdminPool').value||$('joinCode').value).trim().toUpperCase();
@@ -655,7 +715,7 @@ function startPoolList(){
   poolsRef=db.ref('nflPools');
   poolsRef.on('value',s=>{poolListLoaded=true;
     poolRows=Object.entries(s.val()||{}).filter(([,p])=>p&&p.meta);
-    renderPoolList(s.val());poolRenderAdminBox();hrRenderAlert();},
+    renderPoolList(s.val());poolRenderAdminBox();hrRenderAlert();sweepPoolSecrets();},
     ()=>{const el=$('poolList');if(el)el.innerHTML='<p><small>Could not load the pools list — join by code below.</small></p>';
       // List failed, but still offer the remembered pool; if it's gone,
       // openPool clears the pointer and says so.
@@ -696,10 +756,12 @@ async function poolApprove(c){
   poolNotifyApi(c,'pool-approved');}
 async function poolDeny(c){if(!confirm('Deny pool request '+c+'? It will be deleted.'))return;
   await poolNotifyApi(c,'pool-denied'); /* before delete, so server can find the creator */
+  try{await poolSecretRef(c).remove();}catch(e){}
   try{await db.ref('nflPools/'+c).remove();}catch(e){return toast('Deny failed — try again');}
   toast('Pool request '+c+' denied');}
 async function poolCancelRequest(c){if(!confirm('Cancel your pool request '+c+'?'))return;
   poolForgetMyPending(c); /* own cancel must not pop up as "denied" */
+  try{await poolSecretRef(c).remove();}catch(e){}
   try{await db.ref('nflPools/'+c).remove();}catch(e){return toast('Cancel failed — try again');}
   if(c===code)goHome();
   toast('Pool request '+c+' cancelled');}
@@ -847,6 +909,9 @@ async function doDeletePool(c){
   }catch(e){}
   // A pending bump would resurrect a stub pool at meta/updated — cancel it.
   if(c===code){if(bumpTimer)clearTimeout(bumpTimer);bumpTimer=null;bumpMsg=null;}
+  // Secret first: its delete rule checks this pool's adminUid, and an
+  // orphaned secret would hand its code to a future pool reusing this code.
+  try{await poolSecretRef(c).remove();}catch(e){}
   try{await db.ref('nflPools/'+c).remove();}
   catch(e){if(btn){btn.disabled=false;btn.textContent='🗑 Delete pool forever';}
     return toast('Delete failed — try again');}
@@ -863,6 +928,7 @@ function openPool(c){
   stopPoolList();
   if(poolRef){poolRef.off();poolRef=null;}
   code=c; localStorage.setItem('poolCode',c);
+  if(poolAdminCodeFor!==c){poolAdminCode='';poolAdminCodeFor='';}
   history.replaceState(null,'','?pool='+c);
   roleAsked=false;watcherSet=false;viewAsPlayer=false;rosterOpen=false;poolWasOpen=false;
   poolRef=db.ref('nflPools/'+c);
@@ -884,7 +950,7 @@ function openPool(c){
     rememberLastPool(c);
     if(!watcherSet){watcherSet=true;db.ref('nflPools/'+c+'/watchers/'+uid).set(true);}
     isAdmin=pool.meta.adminUid===uid;
-    if(isAdmin)rememberRole(c,'admin');
+    if(isAdmin){rememberRole(c,'admin');migratePoolSecret(c,pool);}
     render();
     if(rosterOpen&&isAdmin&&!viewAsPlayer)showRoster(false);
     else if(rosterOpen){rosterOpen=false;$('panel').classList.add('hidden');}
@@ -911,13 +977,35 @@ function askRole(){
 async function loginAsAdmin(entered){
   if(pool&&pool.meta&&(pool.meta.status||'approved')==='pending')return toast('Waiting for '+hrAdminName()+' to approve this pool first'),false;
   if(isAdmin){rememberRole(code,'admin');$('panel').classList.add('hidden');toast('👑 You are admin');return true;}
-  if(!adminCodeMatches(pool,entered)){toast(pool&&pool.meta&&pool.meta.passCode?'Wrong admin code':'No admin code set on this pool yet — current admin sets one under Admin');return false;}
   const want=normAdminCode(entered);
+  if(!want)return toast('Enter the admin code'),false;
+  // Legacy pools still carrying a readable meta.passCode: fail fast locally.
+  if(pool&&pool.meta&&pool.meta.passCode&&!adminCodeMatches(pool,entered))
+    return toast('Wrong admin code'),false;
+  // The global admin can read the secret, so check locally for them too
+  // (their pool write would otherwise succeed with any code).
+  if(hrIsGlobalAdmin()){
+    try{const snap=await poolSecretRef(code).child('passCode').once('value');
+      const secret=snap.val()||'';
+      if(secret&&want!==normAdminCode(secret))return toast('Wrong admin code'),false;
+    }catch(e){}
+  }
   try{
-    // Code stays valid (it's the pool admin password / pass-off code);
-    // current admin can change it anytime to lock the old one out.
-    await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,claimCode:want});
-  }catch(e){toast('Admin login failed — try again');return false;}
+    // Write the attempt where nobody can read it back; the rules allow the
+    // adminUid change only if it matches the secret (or a legacy meta code).
+    await poolSecretRef(code).child('claims/'+uid).set({code:want,at:Date.now()});
+    await db.ref('nflPools/'+code+'/meta').update({adminUid:uid,passCode:null,claimCode:null});
+  }catch(e){
+    poolSecretRef(code).child('claims/'+uid).remove().catch(()=>{});
+    toast(pool&&pool.meta&&pool.meta.passCode?'Wrong admin code'
+      :'Wrong admin code — or no admin code set on this pool yet (current admin sets one under Admin)');
+    return false;}
+  // Admin now: make sure the secret exists (legacy pool just scrubbed),
+  // then clear the claim attempt.
+  try{const snap=await poolSecretRef(code).child('passCode').once('value');
+    if(!snap.val())await poolSecretRef(code).child('passCode').set(want);
+    poolAdminCode=snap.val()||want;poolAdminCodeFor=code;}catch(e){}
+  poolSecretRef(code).child('claims/'+uid).remove().catch(()=>{});
   rememberRole(code,'admin');viewAsPlayer=false;
   // Show admin controls (incl. notifications button) immediately; the pool
   // listener will confirm adminUid===uid on its next snapshot.
@@ -1316,10 +1404,11 @@ $('shareBtn').onclick=()=>{
     else toast('Long-press the link above to copy');};
   const sg=$('shareGo');if(sg)sg.onclick=()=>navigator.share({title:"Horserace's Boards — NFL Pool "+code,text:"Horserace's Boards (NFL Pool) — open and continue as player, or log in as admin with the admin code.",url}).catch(()=>{});
 };
-$('adminBtn').onclick=()=>{
+$('adminBtn').onclick=async()=>{
   if(!code||!pool)return toast('Open a pool first');
   if(isAdmin){
-    const cur=pool.meta.passCode||'';
+    await migratePoolSecret(code,pool); /* fetch secret / migrate legacy first */
+    const cur=(poolAdminCodeFor===code?poolAdminCode:'')||pool.meta.passCode||'';
     panel('<h3>👑 You are admin</h3>'+
     (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
         :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
@@ -1359,8 +1448,11 @@ $('adminBtn').onclick=()=>{
     '</button></div>');
     $('setAdminCode').onclick=async()=>{
       const v=normAdminCode($('newAdminCode').value);
-      if(v.length<4)return toast('Admin code needs 4+ characters');
-      await db.ref('nflPools/'+code+'/meta/passCode').set(v);
+      if(v.length<4||v.length>64)return toast('Admin code needs 4-64 characters');
+      try{await poolSecretRef(code).child('passCode').set(v);
+        await db.ref('nflPools/'+code+'/meta').update({passCode:null,claimCode:null});}
+      catch(e){return toast('Admin code did not save — try again');}
+      poolAdminCode=v;poolAdminCodeFor=code;
       toast('Admin code saved: '+v);bump(null);};
     $('saveDesc').onclick=async()=>{
       await db.ref('nflPools/'+code+'/meta/description').set(cleanMoneyText(normName($('adminDesc').value).slice(0,120)));
@@ -1531,8 +1623,10 @@ if('serviceWorker'in navigator){
 let hrWatcherSet=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=false,hrRef=null,hrAutoTimer=null,hrLastFlipSeen='';
 /* One Horserace admin (Horserace, until he hands it over): the current admin
    approves every new race and runs it. Authority + displayed name follow
-   horseraceAdmin/current {uid,name,passCode}. Transfer = successor logs in
-   with the admin code and their own name on their device. */
+   horseraceAdmin/current {uid,name}; the code itself is in
+   horseraceAdmin/secret/passCode (current admin only) and claim attempts in
+   horseraceAdmin/claims/<uid> (nobody can read them back; rules compare).
+   Transfer = successor logs in with the admin code and their own name. */
 let hrGlobalAdmin=null,hrAdminRef=null,hrWasPending=false,hrListRows=[],hrAdminCode='';
 /* Admin state starts UNKNOWN, not "none": until the first Firebase snapshot
    lands we show neutral loading (or the last admin this phone saw, cached
@@ -1550,7 +1644,13 @@ function hrIsGlobalAdmin(){return !!(uid&&hrGlobalAdmin&&hrGlobalAdmin.uid===uid
 function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||(hrCachedAdmin&&hrCachedAdmin.name)||'the admin'}
 function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/current');
  hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;hrAdminLoaded=true;hrCacheAdmin(hrGlobalAdmin);
-  if(hrIsGlobalAdmin())db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
+  if(hrIsGlobalAdmin()){
+    db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
+    // Scrub any legacy claimCode left in the readable current node.
+    if(hrGlobalAdmin&&hrGlobalAdmin.claimCode!==undefined)
+      db.ref('horseraceAdmin/current/claimCode').remove().catch(()=>{});
+    sweepPoolSecrets();
+  }
   hrRenderAdminBox();hrRenderRaceList();poolRenderAdminBox();hrRenderAlert();if(hrRace)hrRender();});}
 
 /* ===== Super-obvious approval alerts (Theron Dec 19) =====
@@ -1650,8 +1750,9 @@ function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
   $('hr-bootBtn').onclick=async()=>{const name=$('hr-bootName').value.trim().slice(0,30);const code=hrNormCode($('hr-bootCode').value);
    if(!name)return toast('Type the admin name');if(code.length<4)return toast('Admin code needs 4+ characters');
    try{await db.ref('horseraceAdmin/secret').set({passCode:code});
-    await db.ref('horseraceAdmin/current').set({uid,name,claimCode:code,updated:Date.now()});
-    await db.ref('horseraceAdmin/current/claimCode').set('');
+    await db.ref('horseraceAdmin/claims/'+uid).set({code,at:Date.now()});
+    await db.ref('horseraceAdmin/current').set({uid,name,updated:Date.now()});
+    db.ref('horseraceAdmin/claims/'+uid).remove().catch(()=>{});
     toast('👑 '+name+' is the Horserace admin')}catch(e){toast('Could not claim admin — somebody may have beaten you to it')}};
   if(head)head.textContent='Start a race';if(btn)btn.textContent='Create race';
   if(note)note.textContent='Set up the admin above first — then races can be created.';
@@ -1684,10 +1785,12 @@ async function hrAdminLogin(nameRaw,codeRaw){if(!hrAdminLoaded)return toast('Loa
  if(!hrGlobalAdmin)return toast('No admin set up yet');
  const code=hrNormCode(codeRaw);if(!code)return toast('Enter the admin code');
  const name=(nameRaw||'').trim().slice(0,30)||hrAdminName();
- try{await db.ref('horseraceAdmin/current').set({uid,name,claimCode:code,updated:Date.now()});
-  await db.ref('horseraceAdmin/current/claimCode').set('');
+ try{await db.ref('horseraceAdmin/claims/'+uid).set({code,at:Date.now()});
+  await db.ref('horseraceAdmin/current').set({uid,name,updated:Date.now()});
+  db.ref('horseraceAdmin/claims/'+uid).remove().catch(()=>{});
   toast('👑 You are admin now, '+name);$('panel').classList.add('hidden');}
- catch(e){toast('Admin code did not match')}}
+ catch(e){db.ref('horseraceAdmin/claims/'+uid).remove().catch(()=>{});
+  toast('Admin code did not match')}}
 async function hrApproveRace(c){await db.ref('horseraceRaces/'+c+'/meta').update({status:'approved',adminUid:uid,adminName:hrAdminName(),updated:Date.now()});
  toast('✅ Race '+c+' approved');hrNotifyRace(c,'race-approved','🏇 Your race was approved by '+hrAdminName()+' — board is open')}
 async function hrDenyRace(c){if(!confirm('Deny race request '+c+'? It will be deleted.'))return;
