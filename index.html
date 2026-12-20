@@ -189,29 +189,69 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button class="ghost hidden" id="homeBtn" title="Back to the pools list">← Pools</button>
 <button class="ghost hidden" id="shareBtn">Share / QR</button>
 <button class="ghost hidden" id="adminBtn">Admin</button></header>
-<div id="installHelp" class="card hidden" style="margin:8px"><h2>📲 Install Horserace's Boards</h2><p id="installHelpText"></p><p><button id="installGo">📲 Install now</button> <button id="installClose" class="ghost" style="background:#e5e7eb;color:#111">Not now</button></p></div>
+<div id="installHelp" class="card hidden" style="margin:8px"><h2>📲 Install Horserace's Boards</h2><div id="installHelpText" style="font-size:17px;line-height:1.55"></div><p id="installStatus" style="font-weight:700"></p><p><button id="installGo" class="hidden">📲 Install now</button> <button id="installCopy" class="ghost" style="background:#e5e7eb;color:#111">🔗 Copy link</button> <button id="installClose" class="ghost" style="background:#e5e7eb;color:#111">Got it</button></p></div>
 <script>/* ===== PWA install ===== */
 let deferredInstall=null;
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
-function installInstructions(){
+function browserKind(){
  const ua=navigator.userAgent||'';
- if(/iPhone|iPad|iPod/.test(ua))return 'On iPhone/iPad: tap the Share button (square with arrow up) at the bottom of Safari, scroll down, tap "Add to Home Screen", then tap Add.';
- if(/SamsungBrowser/.test(ua))return 'In Samsung Internet: tap the ☰ menu at the bottom, tap "Add page to", then "Home screen", then Add.';
- return 'In Chrome: tap the ⋮ menu (top right), tap "Install app" — if you don\'t see that, tap "Add to Home screen" — then tap Install/Add. If neither shows, close this tab, reopen the link in Chrome (not inside another app), wait a few seconds, and try again.';
+ if(/iPhone|iPad|iPod/.test(ua))return 'ios';
+ if(/SamsungBrowser/.test(ua))return 'samsung';
+ if(/Firefox|FxiOS/.test(ua))return 'firefox';
+ if(/EdgA|EdgiOS|Edge/.test(ua))return 'edge';
+ if(/OPR\/|Opera/.test(ua))return 'opera';
+ if(/Chrome|CriOS|Chromium/.test(ua))return 'chrome';
+ return 'other';
+}
+function installInstructions(){
+ const done='<br><br>Then open <b>Horserace\'s Boards</b> from the new home-screen icon — that\'s the installed app, and notifications work best from there.';
+ switch(browserKind()){
+  case 'ios':return 'On iPhone/iPad, install from the browser menu:<br><b>1.</b> Tap the <b>Share</b> button (square with arrow up).<br><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
+  case 'samsung':return 'You\'re in <b>Samsung Internet</b> — install from its menu:<br><b>1.</b> Tap the <b>☰ menu</b> at the bottom.<br><b>2.</b> Tap <b>Add page to</b>, then <b>Home screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
+  case 'firefox':return 'You\'re in <b>Firefox</b>. Firefox won\'t let this button install the app by itself — use Firefox\'s own menu:<br><b>1.</b> Tap the <b>⋮ menu</b> in Firefox (next to the address bar).<br><b>2.</b> Tap <b>Install</b> — on some versions it says <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Add / Install</b> to confirm.'+done+'<br><br>No Install item in the menu? Tap <b>Copy link</b> below, paste it into Chrome, and install from there instead.';
+  case 'edge':return 'You\'re in <b>Edge</b> — install from its menu:<br><b>1.</b> Tap the <b>⋯ menu</b> at the bottom.<br><b>2.</b> Tap <b>Add to phone</b> (or <b>Install app</b>).<br><b>3.</b> Tap <b>Install / Add</b>.'+done;
+  case 'opera':return 'You\'re in <b>Opera</b> — install from its menu:<br><b>1.</b> Tap the <b>⋮ / Opera menu</b>.<br><b>2.</b> Tap <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
+  case 'chrome':return 'In <b>Chrome</b>:<br><b>1.</b> Tap the <b>⋮ menu</b> (top right).<br><b>2.</b> Tap <b>Install app</b> — if you don\'t see that, tap <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Install / Add</b>.'+done+'<br><br>Neither item showing? Close this tab, reopen the link in Chrome (not inside another app), wait a few seconds, and try again.';
+  default:return 'Install from your browser menu:<br><b>1.</b> Tap the browser\'s <b>menu</b> (⋮ or ☰).<br><b>2.</b> Tap <b>Install app</b> or <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Install / Add</b>.'+done+'<br><br>No such item? Tap <b>Copy link</b> below and open it in Chrome or Firefox.';
+ }
 }
 function refreshInstallBtn(){
- const b=document.getElementById('installBtn');if(!b)return;
- b.classList.toggle('hidden',isStandalone());
+ const b=document.getElementById('installBtn');if(b)b.classList.toggle('hidden',isStandalone());
+ /* "Install now" only exists when the browser really gave us a prompt to fire.
+    Without one it used to sit there doing nothing (Firefox, Dec 19) — hide it
+    and let the menu steps above be the way. */
+ const g=document.getElementById('installGo');if(g)g.classList.toggle('hidden',!deferredInstall);
+}
+function showInstallHelp(status){
+ const h=document.getElementById('installHelp');if(!h)return;
+ document.getElementById('installHelpText').innerHTML=installInstructions();
+ document.getElementById('installStatus').textContent=status||'';
+ refreshInstallBtn();
+ h.classList.remove('hidden');h.scrollIntoView({behavior:'smooth',block:'start'});
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;refreshInstallBtn();});
 window.addEventListener('appinstalled',()=>{deferredInstall=null;refreshInstallBtn();const h=document.getElementById('installHelp');if(h)h.classList.add('hidden');});
 async function doInstall(){
- if(deferredInstall){deferredInstall.prompt();try{const r=await deferredInstall.userChoice;if(r&&r.outcome==='accepted')deferredInstall=null;}catch(e){}refreshInstallBtn();return;}
- const h=document.getElementById('installHelp');document.getElementById('installHelpText').textContent=installInstructions();h.classList.remove('hidden');h.scrollIntoView({behavior:'smooth',block:'start'});
+ if(isStandalone()){showInstallHelp('✅ Already installed — you\'re in the app now.');return;}
+ if(deferredInstall){
+  const p=deferredInstall;deferredInstall=null;
+  try{p.prompt();const r=await p.userChoice;
+   if(r&&r.outcome==='accepted'){refreshInstallBtn();return;}
+   showInstallHelp('No problem — you can install it from the menu instead:');
+  }catch(e){showInstallHelp('That install prompt didn\'t open — use the menu instead:');}
+  return;
+ }
+ showInstallHelp();
+}
+async function copyInstallLink(){
+ const url=location.origin+location.pathname;
+ try{await navigator.clipboard.writeText(url);showInstallHelp('🔗 Link copied — paste it into Chrome or Firefox.');}
+ catch(e){showInstallHelp('Copy this link into Chrome or Firefox: '+url);}
 }
 document.addEventListener('DOMContentLoaded',()=>{refreshInstallBtn();
  const b=document.getElementById('installBtn');if(b)b.onclick=doInstall;
  const g=document.getElementById('installGo');if(g)g.onclick=doInstall;
+ const cp=document.getElementById('installCopy');if(cp)cp.onclick=copyInstallLink;
  const c=document.getElementById('installClose');if(c)c.onclick=()=>document.getElementById('installHelp').classList.add('hidden');
 });
 refreshInstallBtn();
@@ -357,7 +397,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19h';
+const BUILD='build 2026-12-19i';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
