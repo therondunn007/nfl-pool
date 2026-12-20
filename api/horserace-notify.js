@@ -80,7 +80,7 @@ module.exports = async (req, res) => {
     // which buzzed players twice for one event. Title/body ride in data;
     // the service worker shows the single notification.
     const r = await admin.messaging().sendEachForMulticast({ tokens,
-      data: { title: approval ? '🏇 Race approval needed' : '🏇 ' + (data.meta.title || 'Horserace'),
+      data: { title: (approval ? '🏇 Race approval needed' : '🏇 ' + (data.meta.title || 'Horserace')) + " · Horserace's Boards",
         body: bodyText, pool, url,
         tag: approval ? 'horserace-approval-' + pool : 'horserace-' + pool,
         ...(approval ? { urgent: '1' } : {}) } });
