@@ -164,7 +164,9 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 #hrView .pill.paid{background:#bbf7d0}#hrView .pill.unpaid{background:#fecaca}
 #hrView button.green{background:#22c55e}#hrView button.red{background:#ef4444;color:#fff}
 #hrView button.ghost{background:#e5e7eb;color:#111;border:0}
-#hrView input,#hrView select{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;margin:5px 0}
+#hrView label,#home label.field,#panel label.field{display:block;margin:10px 0;line-height:1.3;overflow-wrap:anywhere}
+#hrView label small,#home label.field small,#panel label.field small{display:block;font-weight:400;opacity:.75;margin-top:2px}
+#hrView input,#hrView select,#home label.field input,#panel label.field input,#panel label.field select{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;margin:5px 0}
 #hrView .small{font-size:13px;opacity:.8}
 #hr-raceTitle{margin:0}
 @media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:20px}#hrView .playcard{width:76px;height:108px}}
@@ -282,15 +284,15 @@ refreshInstallBtn();
 <p><button id="homePushBtn" class="ghost">Enable notifications</button> <span id="homePushLbl"><small>Green check = this phone buzzes for pool approvals + card updates, even closed.</small></span></p>
 <hr><div id="poolAdminBox"><h2>👑 Loading admin…</h2><p><small>Checking who runs the boards.</small></p></div>
 <h2 id="poolCreateHead">Start a pool</h2>
-<div class="row"><input id="creatorNameIn" placeholder="Your name (who is asking?)" maxlength="30"></div>
+<label class="field">Your name <small>Who is asking?</small><input id="creatorNameIn" placeholder="Your name" maxlength="30"></label>
 <p><small id="poolCreateNote"></small></p>
 <div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
-<input id="buyIn" placeholder="Token buy-in (e.g. 7 token buy-in)" value="7 token buy-in"></div>
-<div class="row"><input id="descIn" placeholder="Description (shown on the pools list)" maxlength="120"></div>
+<input id="buyIn" placeholder="e.g. 7 tokens" value="7 token buy-in"></div>
+<label class="field">Description <small>Shown on the pools list</small><input id="descIn" placeholder="Short description" maxlength="120"></label>
 <div class="row"><label style="flex:1">🏁 Week ends — delete unlocks after this
 <input id="weekEndIn" type="datetime-local" style="width:100%"></label></div>
 <p><small>Confirm when this week is ending (default: Tuesday 3:00 AM, after the Monday night game). The pool can't be deleted until that time passes — so nobody wipes the card mid-week. You can change it later in Week / Tokens.</small></p>
-<div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
+<label class="field">Admin code <small>You set it</small><input id="adminCodeIn" placeholder="Admin code" style="text-transform:uppercase"></label>
 <p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
 <p><small>🔕 Push notifications start <b>off</b> while you set the card up — tap the big <b>Notifications OFF</b> button on the card when it's ready, so nobody gets buzzed during setup.</small></p>
 <div class="row"><button id="createBtn">Create pool</button></div>
@@ -299,7 +301,7 @@ refreshInstallBtn();
 <button id="joinBtn">Join as player</button></div>
 <p><small>Player = watch live and put your own name on the card — your row pops up for everybody. Picks, points and highlights stay admin-only. It never makes you admin.</small></p>
 <hr><h3>👑 Join as admin</h3>
-<div class="row"><input id="joinAdminPool" placeholder="Pool code" style="text-transform:uppercase"><input id="joinAdminCode" placeholder="Admin code (from current admin)" style="text-transform:uppercase">
+<div class="row"><input id="joinAdminPool" placeholder="Pool code" style="text-transform:uppercase"><input id="joinAdminCode" placeholder="Admin code" style="text-transform:uppercase">
 <button id="joinAdminBtn" class="ghost">Claim admin</button></div>
 <p><small>Everyone gets the same link/QR. On opening, each person chooses player or admin — admin needs the pool's admin code. Logging in as admin makes the previous admin device a player.</small></p>
 </div>
@@ -317,7 +319,7 @@ refreshInstallBtn();
 </svg></div><section id="hr-home" class="card hr-card hidden">
 <div id="hr-adminBox"><h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p></div>
 <hr><h2 id="hr-createHead">Start a race</h2>
-<label>Your name<input id="hr-creatorName" maxlength="30" placeholder="Who is asking for this race?"></label>
+<label>Your name <small>Who is asking for this race?</small><input id="hr-creatorName" maxlength="30" placeholder="Your name"></label>
 <label>Race name<input id="hr-titleIn" value="HORSERACE" maxlength="40"></label>
 <p class="small" id="hr-createNote"></p>
 <p class="small"><b>13 horses</b> — Deuce through Ace, one slot each, <b>1 token a horse</b>. Full board = 13 tokens: <b>winner gets 9, house keeps 4</b> for running it. Buy-ins the admin can mark: 1 token = 1 horse · tuna = 2 horses · soda / honeybun = 3 horses. No dollar signs — tokens only.</p>
@@ -414,7 +416,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19p';
+const BUILD='build 2026-12-20q';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1275,7 +1277,7 @@ $('addGame').onclick=async()=>{if(!pool)return;const id='g'+Date.now();
   await db.ref('nflPools/'+code+'/games/'+id).set({name:'NEW-GAME',order:ord});bump('Game added');};
 $('editMeta').onclick=()=>{const origEnd=pool.meta.weekEndsAt||null;
   panel('<h3>Pool setup</h3><div class="row"><label>Week <input id="mw" placeholder="WEEK 14" value="'+esc(pool.meta.week)+'"></label><label>Token buy-in <input id="mb" placeholder="7 token buy-in" value="'+esc(buyinLabel(pool.meta.buyin))+'"></label></div>'+
-  '<div class="row"><label style="flex:1">Description on pools list <input id="mdesc" maxlength="120" placeholder="e.g. Sunday crew, 7 tokens a week" value="'+esc(cleanMoneyText(pool.meta.description||''))+'" style="width:100%"></label></div>'+
+  '<div class="row"><label style="flex:1">Description on pools list <input id="mdesc" maxlength="120" placeholder="e.g. Sunday crew" value="'+esc(cleanMoneyText(pool.meta.description||''))+'" style="width:100%"></label></div>'+
   '<p><small>Blank = the list shows an auto-summary (week, buy-in, games, people on the card).</small></p>'+
   '<div class="row"><label style="flex:1">🏁 Week ends — delete unlocks after this'+
   '<input id="mend" type="datetime-local" style="width:100%" value="'+(origEnd?toLocalInput(origEnd):toLocalInput(defaultWeekEnd()))+'"></label></div>'+
@@ -1322,7 +1324,7 @@ $('adminBtn').onclick=()=>{
     (cur?'<p>Admin code: <b>'+esc(cur)+'</b></p><p><small>Pass admin off by giving someone this code — they open the same pool link and log in as admin. This device becomes a player. Change the code below to lock the old one out.</small></p>'
         :'<p class="warn">No admin code set on this pool yet.</p><p><small>Set one so you (or whoever you pass it to) can log in as admin from another phone.</small></p>')+
     '<div class="row"><input id="newAdminCode" placeholder="New admin code" style="text-transform:uppercase" value="'+esc(cur||genCode(6))+'"><button id="setAdminCode">Save admin code</button></div>'+
-    '<div class="row"><input id="adminDesc" maxlength="120" placeholder="Description on pools list" value="'+esc(cleanMoneyText(pool.meta.description||''))+'"><button id="saveDesc">Save description</button></div>'+
+    '<label class="field">Description on pools list<input id="adminDesc" maxlength="120" placeholder="Short description" value="'+esc(cleanMoneyText(pool.meta.description||''))+'"></label><div class="row"><button id="saveDesc">Save description</button></div>'+
     '<p><small>Shown on the pools list before anyone joins. Blank = auto-summary.</small></p>'+
     '<hr><h3>🔔 Push notifications</h3>'+
     (notifyOn(pool)
@@ -1660,7 +1662,7 @@ function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
   (pend?'<p style="font-weight:900">⏳ '+pend+' race request(s) waiting for your approval — see Races below.</p>':'<p class="small">New race requests land here for your approval. Nobody else can start a race.</p>')+
   '<label>Admin display name<input id="hr-adminNameIn" maxlength="30" value="'+esc(hrAdminName())+'"></label>'+
   '<div class="row"><button id="hr-adminNameBtn" class="ghost">Save name</button></div>'+
-  '<label>New admin code<input id="hr-adminNewCode" maxlength="12" placeholder="Leave blank to keep current code"></label>'+
+  '<label>New admin code <small>Leave blank to keep the current code</small><input id="hr-adminNewCode" maxlength="12" placeholder="New code"></label>'+
   '<div class="row"><button id="hr-adminCodeSaveBtn" class="ghost">Save new code</button></div>'+
   '<p class="small"><b>Handing over admin?</b> Give the admin code to the next person. On their phone they tap “Log in as admin”, type <b>their</b> name and the code — approval power and the name shown everywhere move to them, and this device stops being admin. Change the code after, if you want the old code dead.</p>';
   $('hr-adminNameBtn').onclick=async()=>{const name=$('hr-adminNameIn').value.trim().slice(0,30);if(!name)return toast('Type a name');
@@ -1671,7 +1673,7 @@ function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
   if(note)note.textContent='You approve and run every race. Races you create start right away.';
   return;}
  box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+'</h2><p class="small">Every new race needs '+esc(hrAdminName())+'’s approval before it goes live.</p>'+
- '<label>Your name<input id="hr-loginName" maxlength="30" placeholder="Only needed if you are taking over as admin"></label>'+
+ '<label>Your name <small>Only needed if you are taking over as admin</small><input id="hr-loginName" maxlength="30" placeholder="Your name"></label>'+
  '<label>Admin code<input id="hr-loginCode" maxlength="12"></label>'+
  '<button id="hr-loginBtn" class="ghost" style="width:100%">👑 Log in as admin / take over</button>';
  $('hr-loginBtn').onclick=()=>hrAdminLogin($('hr-loginName').value,$('hr-loginCode').value);
@@ -1809,8 +1811,8 @@ function hrTouch(){if(hrCode)db.ref('horseraceRaces/'+hrCode+'/meta/updated').se
 function hrSlotTap(k){if(!hrAdminActive()){toast(hrRace.state.phase==='setup'?'Put your name below — admin fills the slots':'Watch the race!');return}
  const sl=hrSlotsOf(hrRace)[k];const names=[...new Set(Object.values(hrRace.players||{}).map(p=>p.name))];
  panel('<h3>'+hrHorse(k).name+' horse ('+esc(k)+') — 1 token</h3>'+(sl&&sl.name?'<p><b>'+esc(sl.name)+'</b> — '+(sl.paid?'paid':'not paid')+'</p>':'<p>Empty slot</p>')+
- '<label>Player name<input id="slotName" list="names" value="'+esc(sl&&sl.name||'')+'"><datalist id="names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
- '<label>Buy-in<select id="slotBuyin"><option value="1 token">1 token — 1 horse</option><option value="tuna">tuna — 2 horses</option><option value="soda/honeybun">soda / honeybun — 3 horses</option></select></label>'+
+ '<label class="field">Player name<input id="slotName" list="names" value="'+esc(sl&&sl.name||'')+'"><datalist id="names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
+ '<label class="field">Buy-in<select id="slotBuyin"><option value="1 token">1 token — 1 horse</option><option value="tuna">tuna — 2 horses</option><option value="soda/honeybun">soda / honeybun — 3 horses</option></select></label>'+
  '<div class="row"><button id="slotSave" class="green">Save slot</button>'+(sl&&sl.name?'<button id="slotPaid" class="ghost">'+(sl.paid?'Mark not paid':'Mark paid')+'</button><button id="slotClear" class="red">Clear</button>':'')+'<button id="slotCancel" class="ghost">Cancel</button></div>');
  if(sl&&sl.buyin)$('slotBuyin').value=sl.buyin;
  $('slotCancel').onclick=()=>$('panel').classList.add('hidden');
@@ -1839,14 +1841,14 @@ $('hr-notifyBtn').onclick=async()=>{const on=hrRace.meta.notifyEnabled!==false;a
  const back=await db.ref('horseraceRaces/'+hrCode+'/meta/notifyEnabled').get();if(back.val()===on)return toast('Not saved — try again');
  if(!on){toast('🔔 Notifications ON');hrNotify(null,'🏇 Board is ready — 13 horses, 1 token each, winner gets 9')}else toast('🔕 Notifications OFF')};
 $('hr-shareBtn').onclick=async()=>{const url=hrRaceUrl(hrCode);try{await navigator.clipboard.writeText(url);toast('Link copied: '+url)}catch(e){panel('<h3>Share link</h3><p style="word-break:break-all">'+esc(url)+'</p><button onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Done</button>')}};
-$('hr-adminCodeBtn').onclick=()=>{panel('<h3>👑 Admin — '+esc(hrAdminName())+'</h3><p>Admin code (only shown on the admin device):</p><p style="font-size:24px;font-weight:900">'+esc(hrAdminCode||'(loading…)')+'</p><label>Admin display name<input id="newAdminName" maxlength="30" value="'+esc(hrAdminName())+'"></label><label>New code (blank = keep)<input id="newAdminCode"></label><p class="small"><b>Transfer:</b> give the code to the next admin; they log in with their own name and the code, and approval power + the name shown move to them.</p><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+$('hr-adminCodeBtn').onclick=()=>{panel('<h3>👑 Admin — '+esc(hrAdminName())+'</h3><p>Admin code (only shown on the admin device):</p><p style="font-size:24px;font-weight:900">'+esc(hrAdminCode||'(loading…)')+'</p><label class="field">Admin display name<input id="newAdminName" maxlength="30" value="'+esc(hrAdminName())+'"></label><label class="field">New code <small>Blank = keep current code</small><input id="newAdminCode" placeholder="New code"></label><p class="small"><b>Transfer:</b> give the code to the next admin; they log in with their own name and the code, and approval power + the name shown move to them.</p><div class="row"><button id="saveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
  $('saveAdminCode').onclick=async()=>{const name=$('newAdminName').value.trim().slice(0,30);const v=hrNormCode($('newAdminCode').value);
   if(!name)return toast('Type a name');if(v&&v.length<4)return toast('4+ characters');
   await db.ref('horseraceAdmin/current').update({name,updated:Date.now()});
   if(v){await db.ref('horseraceAdmin/secret').set({passCode:v});hrAdminCode=v}$('panel').classList.add('hidden');toast('👑 Admin saved — '+name)}};
 $('hr-deleteBtn').onclick=async()=>{if(!confirm('Delete race '+hrCode+' for everybody?'))return;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
 $('hr-roleBtn').onclick=()=>{if(hrIsAdmin||hrIsGlobalAdmin()){hrViewAsPlayer=!hrViewAsPlayer;hrRender();return}
- panel('<h3>👑 Admin login</h3><p class="small">Current admin: <b>'+esc(hrAdminName())+'</b>. '+esc(hrAdminName())+' gives you the code. Type <b>your</b> name and the code — you become admin, the name shown everywhere becomes yours, and their device stops being admin.</p><label>Your name<input id="passName" maxlength="30"></label><label>Admin code<input id="passIn"></label><div class="row"><button id="passGo" class="green">Log in as admin</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+ panel('<h3>👑 Admin login</h3><p class="small">Current admin: <b>'+esc(hrAdminName())+'</b>. '+esc(hrAdminName())+' gives you the code. Type <b>your</b> name and the code — you become admin, the name shown everywhere becomes yours, and their device stops being admin.</p><label class="field">Your name <small>Only needed if you are taking over as admin</small><input id="passName" placeholder="Your name" maxlength="30"></label><label class="field">Admin code<input id="passIn" placeholder="Admin code"></label><div class="row"><button id="passGo" class="green">Log in as admin</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
  $('passGo').onclick=()=>hrAdminLogin($('passName').value,$('passIn').value)};
 async function hrNotifyRace(c,type,message){if(!c)return;try{await fetch('/api/horserace-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({race:c,fromUid:uid,type,message})})}catch(e){}}
 async function hrNotify(type,message){return hrNotifyRace(hrCode,type,message)}
