@@ -43,9 +43,9 @@ td.cell{font-weight:800;font-size:18px;user-select:none}
 #notifyCardBtn.notify-off{background:#dc2626;color:#fff;border:2px solid #fca5a5}
 #notifyCardBtn.notify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
 #notifyCardBtn:disabled{opacity:.55;cursor:wait}
-#myPushBar{flex:none;display:flex;gap:8px;align-items:center;padding:0 12px 8px;font-size:13px}
+#myPushBar{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 12px 8px;font-size:13px}
 #myPushBar span{flex:1;min-width:0}
-#myPushBtn{flex:none;padding:7px 10px;border-radius:9px;font-size:13px}
+#myPushBtn{flex:1 1 200px;padding:9px 10px;border-radius:9px;font-size:14px}
 button.push-on{background:#16a34a!important;color:#fff!important;border:2px solid #86efac!important}
 button.push-off{background:#dc2626!important;color:#fff!important;border:2px solid #fca5a5!important}
 button.push-busy{background:#f5c542!important;color:#111!important;border:2px solid #fde68a!important}
@@ -152,9 +152,13 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hr-raceTitle{margin:0}
 @media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:24px}#hrView .playcard{width:76px;height:108px}}
 
-#switchHr{position:relative}
-#hrBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
-#hrBadge.on{display:block}
+#switchHr,#switchNfl{position:relative}
+#hrBadge,#nflBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
+#hrBadge.on,#nflBadge.on{display:block}
+#poolPendingBar{flex:none;margin:0 12px 8px;background:#fef9c3;color:#111;border:3px solid #f59e0b;border-radius:14px;padding:12px;text-align:center;font-size:16px}
+#poolPendingBar .row{justify-content:center}
+#poolPendingBar button.green{background:#16a34a;color:#fff}
+#poolPendingBar button.red{background:#dc2626;color:#fff}
 #hrAlert{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-start;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px 12px}
 #hrAlert.hidden{display:none!important}
 #hrAlertCard{width:min(520px,100%);background:#fffbeb;color:#111;border:5px solid #dc2626;border-radius:18px;padding:18px;box-shadow:0 18px 60px #000c;animation:hrPulse 1s infinite;text-align:center}
@@ -165,7 +169,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrAlertCard button.green{background:#16a34a;color:#fff}
 #hrAlertCard button.red{background:#dc2626;color:#fff}
 @keyframes hrPulse{0%,100%{box-shadow:0 18px 60px #000c}50%{box-shadow:0 0 0 8px #dc262688,0 18px 60px #000c}}
-@media (prefers-reduced-motion:reduce){#hrAlertCard,#hrBadge{animation:none}}
+@media (prefers-reduced-motion:reduce){#hrAlertCard,#hrBadge,#nflBadge{animation:none}}
 #hrDoodle{background:#fefce8;color:#1c1917;border:2px solid #a8a29e;border-radius:6px;padding:10px 12px;margin:0 0 12px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(#0000 0 27px,#93c5fd55 27px 28px);font-family:"Comic Sans MS","Segoe Print",cursive;transform:rotate(-.4deg)}
 #hrDoodle .live{font-weight:900;letter-spacing:.06em;font-size:13px}
 #hrDoodle .big{font-size:27px;max-width:62%;font-weight:900;color:#16a34a;-webkit-text-stroke:1px #14532d;letter-spacing:1px;line-height:1.05}
@@ -175,7 +179,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrDoodle .buck{position:absolute;right:8px;top:26px;font-size:17px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
 </style></head><body>
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
-<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool</button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><span id="role" class="sub"></span>
+<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
 <button class="ghost" id="zoomOut" aria-label="Zoom out">−</button>
@@ -191,7 +195,11 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <h2>🏈 Pools</h2>
 <p><small>Every pool on here — tap Join to open one. You choose player or admin when it opens.</small></p>
 <div id="poolList"><p><small>Loading pools…</small></p></div>
-<hr><h2>Start a pool</h2>
+<p><button id="homePushBtn" class="ghost">Enable notifications</button> <span id="homePushLbl"><small>Green check = this phone buzzes for pool approvals + card updates, even closed.</small></span></p>
+<hr><div id="poolAdminBox"></div>
+<h2 id="poolCreateHead">Start a pool</h2>
+<div class="row"><input id="creatorNameIn" placeholder="Your name (who is asking?)" maxlength="30"></div>
+<p><small id="poolCreateNote"></small></p>
 <div class="row"><input id="weekIn" placeholder="Week (e.g. WEEK 14)" value="WEEK 14">
 <input id="buyIn" placeholder="Token buy-in (e.g. 7 token buy-in)" value="7 token buy-in"></div>
 <div class="row"><input id="descIn" placeholder="Description (shown on the pools list)" maxlength="120"></div>
@@ -201,7 +209,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <div class="row"><input id="adminCodeIn" placeholder="Admin code (you set it)" style="text-transform:uppercase"></div>
 <p><small>👑 Admin code: anyone opening the pool link can continue as a player, but only someone with this code can log in as admin. Keep it / pass it only to who should run the pool. You can change it later.</small></p>
 <p><small>🔕 Push notifications start <b>off</b> while you set the card up — tap the big <b>Notifications OFF</b> button on the card when it's ready, so nobody gets buzzed during setup.</small></p>
-<div class="row"><button id="createBtn">Create pool (you're admin)</button></div>
+<div class="row"><button id="createBtn">Create pool</button></div>
 <hr><h3>👀 Join as player</h3>
 <div class="row"><input id="joinCode" placeholder="Pool code" style="text-transform:uppercase">
 <button id="joinBtn">Join as player</button></div>
@@ -273,6 +281,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <button id="hr-roleBtn" class="ghost"></button></p>
 <p><button id="hr-myPushBtn2" class="ghost">Enable notifications</button></p>
 </div></section></div></div>
+<div id="poolPendingBar" class="hidden"></div>
 <div id="notifyBar" class="hidden">
 <button id="notifyCardBtn" class="notify-off" aria-pressed="false">❌ Notifications OFF — tap when card is ready</button>
 </div>
@@ -321,7 +330,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19e';
+const BUILD='build 2026-12-19f';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -343,6 +352,7 @@ function renderNotifyBtn(){
        :'❌ Notifications OFF — tap when card is ready<small>Nobody gets buzzed while you set the card up</small>';
 }
 async function setNotifyEnabled(turnOn){
+  if(pool&&pool.meta&&(pool.meta.status||'approved')==='pending')return toast('Waiting for approval first');
   if(!isAdmin||viewAsPlayer)return toast('Admin only — back to admin controls first');
   if(notifyBusy||!code||!pool)return;
   notifyBusy=true;renderNotifyBtn();
@@ -359,7 +369,7 @@ async function setNotifyEnabled(turnOn){
     bump('Card is ready — '+(pool.meta.week||'new card'),true,true);}
   else toast('🔕 Notifications OFF saved — setup edits stay quiet');
 }
-let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null,poolWasOpen=false;
+let viewAsPlayer=false,watcherSet=false,roleAsked=false,joinIntent='',rosterOpen=false,poolRef=null,poolsRef=null,poolWasOpen=false,poolWasPending=false;
 /*ROLE-HELPERS-START*/
 // ONE share link/QR for everyone: ?pool=CODE. Role is chosen on opening:
 // continue as player (watch-only) or log in as admin with the pool admin code
@@ -403,7 +413,7 @@ function init(){
   const q=new URLSearchParams(location.search);
   /* Horserace approval alerts are global: listen from first open, on the
      NFL screen too, so a race request can never sit unseen in a list. */
-  hrListenAdmin();hrStartList();
+  hrListenAdmin();hrStartList();startPoolList(); /* pool approval alerts are global too */
   // Fresh open lands on the main home screen (pools list + create/join) —
   // never auto-reopens the last pool (Theron Dec 14, 2026). Home instead
   // shows a big one-tap resume card for the last pool this device opened.
@@ -418,6 +428,10 @@ function init(){
     $('home').classList.remove('hidden');startPoolList();maybeAskNotify();}
 }
 $('createBtn').onclick=async()=>{
+  if(!hrGlobalAdmin)return toast('Set up the admin first — Horserace tab, top of the screen');
+  const mine=hrIsGlobalAdmin();
+  const creator=normName($('creatorNameIn').value).slice(0,30)||(mine?hrAdminName():'');
+  if(!creator)return toast('Type your name so '+hrAdminName()+' knows who is asking');
   const adminCode=normAdminCode($('adminCodeIn').value);
   if(adminCode.length<4)return toast('Set an admin code (4+ characters)');
   const weekEndsAt=parseLocalInput($('weekEndIn').value);
@@ -430,9 +444,18 @@ $('createBtn').onclick=async()=>{
   if(!code)return toast('Could not make a pool code — try again');
   const teams={};['Team 1','Team 2'].forEach((n,i)=>teams['t'+i]={name:n,points:'',paid:false,order:i});
   const games={};DEFAULT_GAMES.forEach((n,i)=>games['g'+i]={name:n,order:i});
-  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:normalizeBuyin($('buyIn').value),description:cleanMoneyText(normName($('descIn').value).slice(0,120)),weekEndsAt,notifyEnabled:false,adminUid:uid,passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
-  rememberRole(code,'admin');joinIntent='admin';
-  openPool(code); toast('Pool '+code+' created — push is off — tap the Notifications button on the card when the card is ready');
+  /* Approval gate (Theron Dec 19, same as Horserace): the global admin's
+     own pools go live at once; anybody else's pool is born 'pending' with
+     the global admin as adminUid (so the creator can't run it early) and
+     requestedAdminUid = creator — on Approve, adminUid hands to the
+     creator, who then runs it with the admin code they set here. */
+  try{await db.ref('nflPools/'+code).set({meta:{title:'NFL POOL',week:$('weekIn').value||'WEEK 1',buyin:normalizeBuyin($('buyIn').value),description:cleanMoneyText(normName($('descIn').value).slice(0,120)),weekEndsAt,notifyEnabled:false,status:mine?'approved':'pending',requestedBy:uid,requestedByName:creator,requestedAdminUid:uid,adminUid:mine?uid:hrGlobalAdmin.uid,adminName:hrAdminName(),passCode:adminCode,created:Date.now(),updated:Date.now()},teams,games,cells:{},watchers:{[uid]:true}});}catch(e){return toast('Could not create pool — try again');}
+  if(mine){rememberRole(code,'admin');joinIntent='admin';
+    openPool(code); toast('Pool '+code+' created — push is off — tap the Notifications button on the card when the card is ready');}
+  else{poolRememberMyPending(code,$('weekIn').value||'NFL POOL');
+    poolNotifyApi(code,'pool-request');
+    joinIntent='';openPool(code);
+    toast('📩 Request sent — waiting for '+hrAdminName()+' to approve pool '+code);}
 };
 $('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!c)return;rememberRole(c,'player');joinIntent='player';openPool(c);};
 $('joinAdminBtn').onclick=()=>{const c=($('joinAdminPool').value||$('joinCode').value).trim().toUpperCase();
@@ -453,6 +476,8 @@ function poolListEntries(all){
       players:Object.keys(p.players||{}).length,
       games:Object.keys(p.games||{}).length,
       adminUid:p.meta.adminUid||'',description:p.meta.description||'',
+      status:p.meta.status||'approved',requestedBy:p.meta.requestedBy||'',
+      requestedByName:p.meta.requestedByName||'',
       myName:(p.players&&uid&&p.players[uid]&&p.players[uid].name)||'',
       weekEndsAt:p.meta.weekEndsAt||null,
       ended:!!(p.meta.weekEndsAt&&Date.now()>=p.meta.weekEndsAt),
@@ -500,11 +525,13 @@ function renderResume(entries){
 }
 function renderPoolList(all){
   const el=$('poolList');if(!el)return;
-  const entries=poolListEntries(all);
+  const entries=poolListEntries(all).filter(e=>e.status!=='pending'||hrIsGlobalAdmin()||e.requestedBy===uid);
   renderResume(entries);
   if(!entries.length){el.innerHTML='<p><small>No pools yet — start one below.</small></p>';return;}
   el.innerHTML=entries.map(e=>{
-    const badge=e.adminUid===uid?' · 👑 You\'re admin'
+    const pend=e.status==='pending';
+    const badge=pend?' · ⏳ waiting for '+esc(hrAdminName())+' to approve · asked by '+esc(e.requestedByName||'somebody')
+      :e.adminUid===uid?' · 👑 You\'re admin'
       :(rememberedRole(e.code)==='player'?' · 👀 Player':'');
     const delNote=e.adminUid!==uid?''
       :(e.ended?' · 🏁 week ended '+fmtWeekEnd(e.weekEndsAt)+' — delete unlocked'
@@ -519,21 +546,29 @@ function renderPoolList(all){
       e.players+' player'+(e.players===1?'':'s')+' · '+
       e.games+' game'+(e.games===1?'':'s')+badge+delNote+
       (when?' · updated '+esc(when):'')+'</small></div>'+
-      (e.adminUid===uid?'<button class="ghost-danger" data-del-pool="'+esc(e.code)+'"'+
+      (pend&&hrIsGlobalAdmin()?'<button data-approve-pool="'+esc(e.code)+'" style="background:#16a34a;color:#fff">✅ Approve</button><button data-deny-pool="'+esc(e.code)+'" style="background:#dc2626;color:#fff">✕ Deny</button>':'')+
+      (pend&&e.requestedBy===uid&&!hrIsGlobalAdmin()?'<button class="ghost-danger" data-cancel-pool="'+esc(e.code)+'">Cancel request</button>':'')+
+      (!pend&&e.adminUid===uid?'<button class="ghost-danger" data-del-pool="'+esc(e.code)+'"'+
         (e.ended?'':' disabled title="'+(e.weekEndsAt?'Delete unlocks '+fmtWeekEnd(e.weekEndsAt):'Set the week-end date in Week / Tokens first')+'" style="opacity:.4"')+
         ' aria-label="Delete pool '+esc(e.code)+'">🗑</button>':'')+
-      '<button data-join-pool="'+esc(e.code)+'">Join</button></div>';
+      '<button data-join-pool="'+esc(e.code)+'">'+(pend?'View':'Join')+'</button></div>';
   }).join('');
   el.querySelectorAll('[data-join-pool]').forEach(b=>b.onclick=()=>{
     joinIntent='';openPool(b.dataset.joinPool);});
   el.querySelectorAll('[data-del-pool]').forEach(b=>b.onclick=()=>{
     const e=entries.find(x=>x.code===b.dataset.delPool);
     if(e)askDeletePool(e.code,e);});
+  el.querySelectorAll('[data-approve-pool]').forEach(b=>b.onclick=()=>poolApprove(b.dataset.approvePool));
+  el.querySelectorAll('[data-deny-pool]').forEach(b=>b.onclick=()=>poolDeny(b.dataset.denyPool));
+  el.querySelectorAll('[data-cancel-pool]').forEach(b=>b.onclick=()=>poolCancelRequest(b.dataset.cancelPool));
 }
+let poolRows=[],poolListLoaded=false;
 function startPoolList(){
-  if(poolsRef)return;
+  if(poolsRef){poolRenderAdminBox();return;}
   poolsRef=db.ref('nflPools');
-  poolsRef.on('value',s=>renderPoolList(s.val()),
+  poolsRef.on('value',s=>{poolListLoaded=true;
+    poolRows=Object.entries(s.val()||{}).filter(([,p])=>p&&p.meta);
+    renderPoolList(s.val());poolRenderAdminBox();hrRenderAlert();},
     ()=>{const el=$('poolList');if(el)el.innerHTML='<p><small>Could not load the pools list — join by code below.</small></p>';
       // List failed, but still offer the remembered pool; if it's gone,
       // openPool clears the pointer and says so.
@@ -546,14 +581,70 @@ function startPoolList(){
         $('resumeDismiss').onclick=()=>{clearLastPool(last);
           r.classList.add('hidden');r.innerHTML='';};}});
 }
-function stopPoolList(){if(poolsRef){poolsRef.off();poolsRef=null;}}
+/* Never detach: pending-pool approval pop-up must work on ANY screen
+   (Horserace included), same as the race list listener. */
+function stopPoolList(){}
 /*POOL-LIST-END*/
+
+/* ===== Pool approval (Theron Dec 19, same as Horserace) =====
+   One global admin (horseraceAdmin/current — Horserace until he hands it
+   over) approves every NEW pool. Existing pools (no status) are approved
+   and untouched. Admin's own pools go live at once. On Approve the pool's
+   adminUid hands to the creator, who runs it with their pool admin code
+   (existing claim model unchanged from there). */
+function poolMyPending(){try{return JSON.parse(localStorage.getItem('poolMyPending')||'{}')}catch(e){return{}}}
+function poolSaveMyPending(o){try{localStorage.setItem('poolMyPending',JSON.stringify(o))}catch(e){}}
+function poolRememberMyPending(c,title){const o=poolMyPending();o[c]={title:title||'NFL POOL',at:Date.now()};poolSaveMyPending(o)}
+function poolForgetMyPending(c){const o=poolMyPending();delete o[c];poolSaveMyPending(o)}
+function poolPendingPools(){return poolRows.filter(([,x])=>(x.meta.status||'approved')==='pending')
+ .sort((a,b)=>(a[1].meta.created||a[1].meta.updated||0)-(b[1].meta.created||b[1].meta.updated||0))}
+async function poolNotifyApi(c,type){if(!c)return;try{await fetch('/api/pool-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pool:c,fromUid:uid,type})})}catch(e){}}
+async function poolApprove(c){
+  const row=poolRows.find(([k])=>k===c);
+  const m=(row&&row[1].meta)||(c===code&&pool&&pool.meta)||{};
+  try{await db.ref('nflPools/'+c+'/meta').update({status:'approved',
+    adminUid:m.requestedAdminUid||m.requestedBy||uid,approvedBy:uid,updated:Date.now()});}
+  catch(e){return toast('Approve failed — try again');}
+  toast('✅ Pool '+c+' approved');
+  poolNotifyApi(c,'pool-approved');}
+async function poolDeny(c){if(!confirm('Deny pool request '+c+'? It will be deleted.'))return;
+  await poolNotifyApi(c,'pool-denied'); /* before delete, so server can find the creator */
+  try{await db.ref('nflPools/'+c).remove();}catch(e){return toast('Deny failed — try again');}
+  toast('Pool request '+c+' denied');}
+async function poolCancelRequest(c){if(!confirm('Cancel your pool request '+c+'?'))return;
+  poolForgetMyPending(c); /* own cancel must not pop up as "denied" */
+  try{await db.ref('nflPools/'+c).remove();}catch(e){return toast('Cancel failed — try again');}
+  if(c===code)goHome();
+  toast('Pool request '+c+' cancelled');}
+function poolRenderAdminBox(){const box=$('poolAdminBox');if(!box)return;
+  const head=$('poolCreateHead'),note=$('poolCreateNote'),btn=$('createBtn');
+  if(!hrGlobalAdmin){
+    box.innerHTML='<h2>👑 Admin setup needed</h2><p><small>No admin is set up yet. The admin claims it first at the top of the <b>Horserace</b> screen (name + private code) — after that, every new pool and race needs their approval. Existing pools keep working.</small></p>';
+    if(head)head.textContent='Start a pool';
+    if(btn)btn.textContent='Create pool';
+    if(note)note.textContent='Set up the admin above first — then pools can be created.';
+    return;}
+  const pend=hrIsGlobalAdmin()?poolPendingPools().length:0;
+  if(hrIsGlobalAdmin()){
+    box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+' <small>(this device)</small></h2><p><small>'+
+      (pend?'⏳ '+pend+' pool request(s) waiting for your approval — the pop-up and the Pools list have Approve / Deny.'
+           :'New pool requests pop up big on any screen for your approval. Nobody else can start a pool.')+'</small></p>';
+    if(head)head.textContent='Start a pool (you are admin)';
+    if(btn)btn.textContent='🏈 Create pool (you\'re admin)';
+    if(note)note.textContent='Pools you create start right away. Everybody else\'s pool waits for your approval.';
+  }else{
+    box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+'</h2><p><small>Every new pool needs '+esc(hrAdminName())+'’s approval before it goes live.</small></p>';
+    if(head)head.textContent='Request a pool';
+    if(btn)btn.textContent='📩 Request pool approval';
+    if(note)note.textContent='Your pool goes to '+hrAdminName()+' for approval. You will see “waiting” until it is approved — then you run it as its admin with the code you set below.';
+  }
+}
 function goHome(prefill){
   if(poolRef){poolRef.off();poolRef=null;}
   pool=null;code=null;isAdmin=false;rosterOpen=false;joinIntent='';
   try{localStorage.removeItem('poolCode');}catch(e){}
   history.replaceState(null,'',location.pathname);
-  $('wrap').classList.add('hidden');$('cardLegend').classList.add('hidden');$('notifyBar').classList.add('hidden');$('myPushBar').classList.add('hidden');$('bar').classList.add('hidden');
+  $('wrap').classList.add('hidden');$('cardLegend').classList.add('hidden');$('notifyBar').classList.add('hidden');$('myPushBar').classList.add('hidden');$('bar').classList.add('hidden');$('poolPendingBar').classList.add('hidden');
   $('zoomCtl').classList.add('hidden');$('myNameBtn').classList.add('hidden');
   $('homeBtn').classList.add('hidden');$('shareBtn').classList.add('hidden');$('adminBtn').classList.add('hidden');
   $('panel').classList.add('hidden');
@@ -684,6 +775,7 @@ function openPool(c){
   poolRef.on('value',s=>{
     pool=s.val();
     if(!pool||!pool.meta){
+      if(poolWasPending){poolWasPending=false;toast('Pool request was denied by '+hrAdminName());goHome();return;}
       if(poolWasOpen){ // was on the card, now gone — admin deleted it
         try{localStorage.removeItem('poolRole:'+c);
             localStorage.removeItem('poolPlayerName:'+c);}catch(e){}
@@ -692,6 +784,9 @@ function openPool(c){
       clearLastPool(c); // no such pool — don't offer to resume it
       toast('No pool with code '+c);goHome(c);return;}
     poolWasOpen=true;
+    poolWasPending=(pool.meta.status||'approved')==='pending';
+    if(poolWasPending&&pool.meta.requestedBy!==uid&&!hrIsGlobalAdmin()){
+      toast('⏳ Pool '+c+' is waiting for '+hrAdminName()+' to approve it');goHome();return;}
     rememberLastPool(c);
     if(!watcherSet){watcherSet=true;db.ref('nflPools/'+c+'/watchers/'+uid).set(true);}
     isAdmin=pool.meta.adminUid===uid;
@@ -699,7 +794,8 @@ function openPool(c){
     render();
     if(rosterOpen&&isAdmin&&!viewAsPlayer)showRoster(false);
     else if(rosterOpen){rosterOpen=false;$('panel').classList.add('hidden');}
-    if(joinIntent==='admin-login'&&!roleAsked){roleAsked=true;
+    if(poolWasPending){if(!roleAsked){roleAsked=true;maybeAskNotify();}}
+    else if(joinIntent==='admin-login'&&!roleAsked){roleAsked=true;
       loginAsAdmin($('joinAdminCode').value).then(ok=>{if(!ok)askRole();});}
     else if(!roleAsked&&roleOnOpen(pool,uid,rememberedRole(c))==='ask'){roleAsked=true;askRole();}
     else if(!roleAsked){roleAsked=true;maybeAskNotify();}
@@ -719,6 +815,7 @@ function askRole(){
   $('asAdmin').onclick=()=>loginAsAdmin($('roleAdminCode').value);
 }
 async function loginAsAdmin(entered){
+  if(pool&&pool.meta&&(pool.meta.status||'approved')==='pending')return toast('Waiting for '+hrAdminName()+' to approve this pool first'),false;
   if(isAdmin){rememberRole(code,'admin');$('panel').classList.add('hidden');toast('👑 You are admin');return true;}
   if(!adminCodeMatches(pool,entered)){toast(pool&&pool.meta&&pool.meta.passCode?'Wrong admin code':'No admin code set on this pool yet — current admin sets one under Admin');return false;}
   const want=normAdminCode(entered);
@@ -759,6 +856,7 @@ function myPlayerName(){
   try{return localStorage.getItem('poolPlayerName:'+code)||'';}catch(e){return '';}
 }
 async function saveMyName(raw){
+  if(pool&&pool.meta&&(pool.meta.status||'approved')==='pending'){toast('Waiting for approval first');return false;}
   const name=normName(raw).slice(0,30);
   if(!name)return toast('Type your name first'),false;
   if(nameTaken(pool,name,uid))return toast('“'+name+'” is already on the card — add a last initial'),false;
@@ -907,26 +1005,39 @@ function sorted(o){return Object.entries(o||{}).sort((a,b)=>(a[1].order||0)-(b[1
 function render(){
   $('home').classList.add('hidden');$('cardLegend').classList.remove('hidden');$('myPushBar').classList.remove('hidden');renderMyPush();$('wrap').classList.remove('hidden');$('zoomCtl').classList.remove('hidden');
   $('homeBtn').classList.remove('hidden');$('shareBtn').classList.remove('hidden');$('adminBtn').classList.remove('hidden');
-  $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer);
-  const effAdmin=isAdmin&&!viewAsPlayer;
+  const pend=(pool.meta.status||'approved')==='pending';
+  $('wrap').classList.toggle('admin-grid',isAdmin&&!viewAsPlayer&&!pend);
+  const effAdmin=isAdmin&&!viewAsPlayer&&!pend;
+  const pb=$('poolPendingBar');
+  pb.classList.toggle('hidden',!pend);
+  if(pend){pb.innerHTML='<b>'+esc(pool.meta.requestedByName||'Somebody')+'</b> asked for this pool ('+esc(pool.meta.week||'NFL POOL')+'). It goes live when <b>'+esc(hrAdminName())+'</b> approves it.'+
+    (hrIsGlobalAdmin()?'<div class="row"><button class="green" id="poolApproveBtn">✅ Approve pool</button><button class="red" id="poolDenyBtn">✕ Deny</button></div>'
+     :pool.meta.requestedBy===uid?'<div>Hang tight — this screen updates by itself when '+esc(hrAdminName())+' approves.</div><div class="row"><button id="poolCancelBtn">Cancel my request</button></div>'
+     :'<div>Only '+esc(hrAdminName())+' can approve it.</div>');
+    if($('poolApproveBtn'))$('poolApproveBtn').onclick=()=>poolApprove(code);
+    if($('poolDenyBtn'))$('poolDenyBtn').onclick=()=>poolDeny(code);
+    if($('poolCancelBtn'))$('poolCancelBtn').onclick=()=>poolCancelRequest(code);}
+  $('shareBtn').classList.toggle('hidden',pend);
+  $('adminBtn').classList.toggle('hidden',pend);
   // Big notifications button: every device that IS admin sees it — including
   // player-view preview (button then offers the way back to admin controls),
   // so an admin can never be left wondering where the bell went. Players
   // who are not admin never see it.
-  $('notifyBar').classList.toggle('hidden',!isAdmin);
-  if(isAdmin)renderNotifyBtn();
+  $('notifyBar').classList.toggle('hidden',!isAdmin||pend);
+  if(isAdmin&&!pend)renderNotifyBtn();
   $('bar').classList.toggle('hidden',!effAdmin);
   syncBarH();
   $('title').textContent='🏈 '+(pool.meta.title||'NFL POOL')+' — '+(pool.meta.week||'');
-  $('subtitle').textContent=(pool.meta.buyin?buyinLabel(pool.meta.buyin)+' · ':'')+'Pool '+code+' · live'+
+  $('subtitle').textContent=(pool.meta.buyin?buyinLabel(pool.meta.buyin)+' · ':'')+'Pool '+code+(pend?' · ⏳ waiting for '+hrAdminName()+' to approve':' · live')+
     (isAdmin&&!notifyOn(pool)?' · 🔕 push off':'')+
     (pool.meta.weekEndsAt
       ?(weekEnded(pool)?' · 🏁 week ended '+fmtWeekEnd(pool.meta.weekEndsAt)
         :' · week ends '+fmtWeekEnd(pool.meta.weekEndsAt))
       :' · no week-end date set')+' · '+BUILD;
-  $('role').textContent=isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
+  $('role').textContent=pend?(hrIsGlobalAdmin()?'👑 Admin — approval needed':'⏳ Waiting for approval')
+    :isAdmin?(viewAsPlayer?'👀 Player view (you\'re admin)':'👑 Admin'):'👀 Player — watching live';
   const mine=pool.players&&pool.players[uid];
-  $('myNameBtn').classList.remove('hidden');
+  $('myNameBtn').classList.toggle('hidden',pend);
   $('myNameBtn').textContent=mine?'✏️ '+mine.name:'✏️ Put my name on the card';
   const games=sorted(pool.games),cells=pool.cells||{};
   $('grid').style.setProperty('--cols',Math.max(1,games.length));
@@ -1209,7 +1320,7 @@ function renderMyPush(){
     :pushRegState==='error'?'❌ Registration failed — tap to retry'
     :'❌ Enable notifications';
   const cls=pushRegState==='on'?'push-on':pushRegState==='working'?'push-busy':'push-off';
-  ['myPushBtn','hr-myPushBtn','hr-myPushBtn2'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
+  ['myPushBtn','hr-myPushBtn','hr-myPushBtn2','homePushBtn'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
     x.className=cls;
     x.disabled=perm==='unsupported'||perm==='denied'||pushRegState==='on'||pushRegState==='working';}});
   const hl=$('hr-myPushLbl');if(hl)hl.textContent=pushRegState==='on'?'Race approvals and race updates will buzz this phone, even closed.':'';
@@ -1260,11 +1371,12 @@ function maybeAskNotify(){
   if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
   const hr=!$('hrView').classList.contains('hidden');
   panel(hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when a race needs your approval, the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
-          :'<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
+          :'<h3>🔔 Pool updates</h3><p>Get a phone notification when a pool needs your approval, your pool is approved, and when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
   $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');renderMyPush();};
   $('nYes').onclick=async()=>{$('panel').classList.add('hidden');pushEnable();};
 }
 $('myPushBtn').onclick=()=>pushEnable();
+$('homePushBtn').onclick=()=>pushEnable();
 /* Card zoom: pinch or −/+ buttons, Fit = whole card width, % tap = reset.
    CSS zoom scales layout so sticky name column + cell taps keep working.
    Pinch suppresses the click that follows, so admin editing is untouched. */
@@ -1336,7 +1448,7 @@ function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||'the admin'}
 function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/current');
  hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;
   if(hrIsGlobalAdmin())db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
-  hrRenderAdminBox();hrRenderRaceList();hrRenderAlert();if(hrRace)hrRender();});}
+  hrRenderAdminBox();hrRenderRaceList();poolRenderAdminBox();hrRenderAlert();if(hrRace)hrRender();});}
 
 /* ===== Super-obvious approval alerts (Theron Dec 19) =====
    Admin: a pending race request pops up over ANY screen (NFL Pool too),
@@ -1359,33 +1471,49 @@ function hrAlertNoise(){try{if(navigator.vibrate)navigator.vibrate([250,120,250,
    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.22+.2);
    o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*.22);o.stop(ctx.currentTime+i*.22+.21);});}catch(e){}}
 function hrRenderAlert(){
- const box=$('hrAlert'),card=$('hrAlertCard'),badge=$('hrBadge');if(!box||!card)return;
- const pend=hrIsGlobalAdmin()?hrPendingRaces():[];
- /* Creator-side news: my pending race approved, or gone (= denied). */
+ const box=$('hrAlert'),card=$('hrAlertCard'),badge=$('hrBadge'),nbadge=$('nflBadge');if(!box||!card)return;
+ /* Admin queue: pending races AND pools together, oldest first. */
+ const queue=hrIsGlobalAdmin()?[
+   ...hrPendingRaces().map(([c,r])=>({kind:'race',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0})),
+   ...poolPendingPools().map(([c,r])=>({kind:'pool',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0}))
+  ].sort((a,b)=>a.at-b.at):[];
+ const raceCount=queue.filter(q=>q.kind==='race').length;
+ const poolCount=queue.filter(q=>q.kind==='pool').length;
+ /* Creator-side news: my pending race/pool approved, or gone (= denied). */
  let news=null;
  if(uid&&!hrIsGlobalAdmin()){
-  const mine=hrMyPending();
-  for(const c of Object.keys(mine)){
+  const mineR=hrMyPending();
+  for(const c of Object.keys(mineR)){
    const row=hrListRows.find(([k])=>k===c);
-   if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'approved',code:c,title:row[1].meta.title||mine[c].title};break}
-   if(!row&&hrListLoaded){news={kind:'denied',code:c,title:mine[c].title};break}}}
- const count=pend.length;
- if(badge){badge.textContent=count||'';badge.classList.toggle('on',count>0)}
+   if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'race',result:'approved',code:c,title:row[1].meta.title||mineR[c].title};break}
+   if(!row&&hrListLoaded){news={kind:'race',result:'denied',code:c,title:mineR[c].title};break}}
+  if(!news){const mineP=poolMyPending();
+   for(const c of Object.keys(mineP)){
+    const row=poolRows.find(([k])=>k===c);
+    if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'pool',result:'approved',code:c,title:row[1].meta.week||mineP[c].title};break}
+    if(!row&&poolListLoaded){news={kind:'pool',result:'denied',code:c,title:mineP[c].title};break}}}}
+ const count=queue.length;
+ if(badge){badge.textContent=raceCount||'';badge.classList.toggle('on',raceCount>0)}
+ if(nbadge){nbadge.textContent=poolCount||'';nbadge.classList.toggle('on',poolCount>0)}
  document.title=(count?'('+count+') ':'')+'NFL Pool + Horserace';
  try{if(navigator.setAppBadge){if(count)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}}catch(e){}
  let key='',html='';
- if(count){const[c,r]=pend[0];key='admin:'+pend.map(([k])=>k).join(',');
-  html='<div style="font-size:44px">🏇🔔</div><h2>Race approval needed!</h2>'+
-  '<p><b>'+esc(r.meta.requestedByName||'Somebody')+'</b> asked to start race <b>'+esc(r.meta.title||'HORSERACE')+'</b> ('+c+').</p>'+
-  '<p>It does not go live until you approve it.</p>'+
+ if(count){const q=queue[0],r=q.meta;key='admin:'+queue.map(x=>x.kind+':'+x.code).join(',');
+  html=q.kind==='race'
+   ?'<div style="font-size:44px">🏇🔔</div><h2>Race approval needed!</h2>'+
+    '<p><b>'+esc(r.requestedByName||'Somebody')+'</b> asked to start race <b>'+esc(r.title||'HORSERACE')+'</b> ('+q.code+').</p>'
+   :'<div style="font-size:44px">🏈🔔</div><h2>Pool approval needed!</h2>'+
+    '<p><b>'+esc(r.requestedByName||'Somebody')+'</b> asked to start a pool — <b>'+esc(r.week||'NFL POOL')+'</b>'+(r.buyin?', '+esc(buyinLabel(r.buyin)):'')+' ('+q.code+').</p>';
+  html+='<p>It does not go live until you approve it.</p>'+
   (count>1?'<p><b>'+count+' requests waiting</b> — this is the oldest. The next one pops up right after.</p>':'')+
   '<div class="hrAlertBtns"><button class="green" id="hrAlertApprove">✅ Approve</button>'+
   '<button class="red" id="hrAlertDeny">✕ Deny</button></div>';}
- else if(news){key='news:'+news.kind+':'+news.code;
-  html=news.kind==='approved'
-   ?'<div style="font-size:44px">🏇✅</div><h2>Your race was approved!</h2><p><b>'+esc(hrAdminName())+'</b> approved <b>'+esc(news.title)+'</b> ('+news.code+') — the board is open.</p>'+
-    '<div class="hrAlertBtns"><button class="green" id="hrAlertOpen">🏇 Open my race</button><button id="hrAlertGot">Got it</button></div>'
-   :'<div style="font-size:44px">🏇✕</div><h2>Race request denied</h2><p><b>'+esc(hrAdminName())+'</b> denied your race request <b>'+esc(news.title)+'</b> ('+news.code+').</p>'+
+ else if(news){key='news:'+news.kind+':'+news.result+':'+news.code;
+  const icon=news.kind==='race'?'🏇':'🏈',what=news.kind==='race'?'race':'pool';
+  html=news.result==='approved'
+   ?'<div style="font-size:44px">'+icon+'✅</div><h2>Your '+what+' was approved!</h2><p><b>'+esc(hrAdminName())+'</b> approved <b>'+esc(news.title)+'</b> ('+news.code+') — '+(news.kind==='race'?'the board is open':'you are its admin, the card is open')+'.</p>'+
+    '<div class="hrAlertBtns"><button class="green" id="hrAlertOpen">'+icon+' Open my '+what+'</button><button id="hrAlertGot">Got it</button></div>'
+   :'<div style="font-size:44px">'+icon+'✕</div><h2>'+(news.kind==='race'?'Race':'Pool')+' request denied</h2><p><b>'+esc(hrAdminName())+'</b> denied your '+what+' request <b>'+esc(news.title)+'</b> ('+news.code+').</p>'+
     '<div class="hrAlertBtns"><button id="hrAlertGot">Got it</button></div>';}
  if(!key){const was=!!hrAlertKey;box.classList.add('hidden');card.innerHTML='';hrAlertKey='';
   if(hrAlertRepeat){clearInterval(hrAlertRepeat);hrAlertRepeat=null}
@@ -1397,10 +1525,11 @@ function hrRenderAlert(){
   /* Keep nagging every 30s while it sits unanswered — super obvious. */
   hrAlertRepeat=setInterval(()=>{if(!$('hrAlert').classList.contains('hidden'))hrAlertNoise()},30000);
   const ap=$('hrAlertApprove'),dn=$('hrAlertDeny'),op=$('hrAlertOpen'),got=$('hrAlertGot');
-  if(ap)ap.onclick=()=>hrApproveRace(pend[0][0]);
-  if(dn)dn.onclick=()=>hrDenyRace(pend[0][0]);
-  if(op)op.onclick=()=>{hrForgetMyPending(news.code);hrRenderAlert();switchGame('horserace',news.code)};
-  if(got)got.onclick=()=>{hrForgetMyPending(news.code);hrRenderAlert()};}
+  if(ap)ap.onclick=()=>queue[0].kind==='race'?hrApproveRace(queue[0].code):poolApprove(queue[0].code);
+  if(dn)dn.onclick=()=>queue[0].kind==='race'?hrDenyRace(queue[0].code):poolDeny(queue[0].code);
+  if(op)op.onclick=()=>{if(news.kind==='race'){hrForgetMyPending(news.code);hrRenderAlert();switchGame('horserace',news.code)}
+    else{poolForgetMyPending(news.code);hrRenderAlert();if(currentGame!=='nfl')switchGame('nfl');openPool(news.code)}};
+  if(got)got.onclick=()=>{if(news.kind==='race')hrForgetMyPending(news.code);else poolForgetMyPending(news.code);hrRenderAlert()};}
 }
 function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
  const head=$('hr-createHead'),note=$('hr-createNote'),btn=$('hr-createBtn');
@@ -1638,7 +1767,7 @@ function switchGame(game,raceCode){
   $('panel').classList.add('hidden');
   if(game==='horserace'){
     if(poolRef){poolRef.off();poolRef=null;} stopPoolList();
-    ['home','wrap','cardLegend','notifyBar','myPushBar','bar','zoomCtl','myNameBtn','homeBtn','shareBtn','adminBtn'].forEach(id=>$(id).classList.add('hidden'));
+    ['home','wrap','cardLegend','notifyBar','myPushBar','bar','zoomCtl','myNameBtn','homeBtn','shareBtn','adminBtn','poolPendingBar'].forEach(id=>$(id).classList.add('hidden'));
     $('title').textContent='🏇 Horserace';$('subtitle').textContent='13 horses · 1 token each · winner 9, house 4 · '+BUILD;$('role').textContent='';
     $('hrView').classList.remove('hidden');
     if(!raceCode)history.replaceState(null,'','?game=horserace');
