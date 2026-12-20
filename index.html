@@ -18,7 +18,7 @@ table{border-collapse:collapse;background:#fff;color:#111;min-width:100%}
 th,td{border:1px solid #999;padding:0;text-align:center;min-width:44px;height:44px;font-size:15px}
 th{background:#e8f5e9;font-size:12px;padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:96px;position:sticky;top:0;z-index:3;overflow:hidden}
 th.team,th.pts{writing-mode:horizontal-tb;transform:none;height:auto}
-td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:nowrap;background:#f7f7f7;position:sticky;right:0;z-index:2;max-width:120px;overflow:hidden;text-overflow:ellipsis;box-shadow:-3px 0 4px #0002}
+td.team{text-align:right;padding:4px 8px;font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.15;background:#f7f7f7;position:sticky;right:0;z-index:2;min-width:96px;max-width:150px;overflow:visible;box-shadow:-3px 0 4px #0002}
 th.team{position:sticky;right:0;top:0;z-index:5;box-shadow:-3px 0 4px #0002}
 td.pts{position:sticky;left:0;z-index:2;box-shadow:3px 0 4px #0002}
 th.pts{position:sticky;left:0;top:0;z-index:5;box-shadow:3px 0 4px #0002}
@@ -43,9 +43,10 @@ td.cell{font-weight:800;font-size:18px;user-select:none}
 #notifyCardBtn.notify-off{background:#dc2626;color:#fff;border:2px solid #fca5a5}
 #notifyCardBtn.notify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
 #notifyCardBtn:disabled{opacity:.55;cursor:wait}
-#myPushBar{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 12px 8px;font-size:13px}
-#myPushBar span{flex:1;min-width:0}
-#myPushBtn{flex:1 1 200px;padding:9px 10px;border-radius:9px;font-size:14px}
+#myPushBar{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:0 12px 8px;font-size:13px}
+#myPushBtn{display:block;width:100%;flex:none;min-height:44px;padding:9px 10px;border-radius:9px;font-size:14px;white-space:normal;line-height:1.25}
+#homePushBtn,#hr-myPushBtn,#hr-myPushBtn2{display:block;width:100%;min-height:44px;white-space:normal;line-height:1.25}
+#homePushLbl,#hr-myPushLbl{display:block;margin-top:6px;line-height:1.3;overflow-wrap:anywhere}
 button.push-on{background:#16a34a!important;color:#fff!important;border:2px solid #86efac!important}
 button.push-off{background:#dc2626!important;color:#fff!important;border:2px solid #fca5a5!important}
 button.push-busy{background:#f5c542!important;color:#111!important;border:2px solid #fde68a!important}
@@ -63,14 +64,14 @@ tr.unpaid-row td.team{color:#7f1d1d}
 .roster-row.paid-r{background:#dcfce7;border:1px solid #16a34a}
 .roster-row.unpaid-r{background:#fee2e2;border:1px solid #dc2626}
 .roster-row .who{flex:1;min-width:0}
-.roster-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster-row .who b{display:block;overflow-wrap:anywhere;white-space:normal;line-height:1.2}
 .roster-row small{opacity:.75}
 button.paidbtn{background:#16a34a;color:#fff}
 button.unpaidbtn{background:#dc2626;color:#fff}
 .roster-row button{padding:7px 10px;font-size:13px}
 .pool-row{display:flex;gap:8px;align-items:center;padding:10px;border:1px solid #ccc;border-radius:10px;margin:6px 0;background:#f0fdf4}
 .pool-row .who{flex:1;min-width:0}
-.pool-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pool-row .who b{display:block;overflow-wrap:anywhere;white-space:normal;line-height:1.2}
 .pool-row small{opacity:.75;display:block}
 .pool-row button{flex:none}
 #resumePool{border:3px solid #f5c542;background:#14532d;color:#fff;border-radius:14px;padding:12px;margin:0 0 14px;box-shadow:0 4px 14px #0003}
@@ -107,11 +108,11 @@ small{opacity:.8}
 th,td{min-width:0;height:38px}
 th{height:78px;font-size:11px;padding:3px 0;letter-spacing:.2px}
 th.team,th.pts{height:auto}
-th:not(.team):not(.pts),td.cell{width:clamp(22px,calc((100vw - 118px)/var(--cols,15)),44px);min-width:clamp(22px,calc((100vw - 118px)/var(--cols,15)),44px)}
+th:not(.team):not(.pts),td.cell{width:clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px);min-width:clamp(20px,calc((100vw - 132px)/var(--cols,15)),44px)}
 td.cell{font-size:16px}
 td.pts,th.pts{width:34px;min-width:34px;max-width:34px;font-size:13px;padding:2px 1px}
 td.pts .paid{display:block;font-size:9px;line-height:1.1}
-td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:4px 5px}
+td.team,th.team{width:90px;min-width:90px;max-width:90px;font-size:12.5px;line-height:1.15;padding:4px 5px}
 }
 
 /* Horserace add-on (scoped) */
@@ -364,7 +365,7 @@ refreshInstallBtn();
 <span class="legend-item"><span class="legend-swatch legend-loss" aria-hidden="true"></span>Losses</span>
 </div>
 
-<div id="myPushBar" class="hidden"><span id="myPushLbl">🔔 My notifications: checking…</span><button id="myPushBtn" class="ghost">Enable notifications</button></div>
+<div id="myPushBar" class="hidden"><button id="myPushBtn" class="ghost">Enable notifications</button></div>
 <div id="wrap" class="hidden"><table id="grid"></table></div>
 
 <div id="bar" class="hidden">
@@ -401,7 +402,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19j';
+const BUILD='build 2026-12-19k';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1119,7 +1120,7 @@ function render(){
     h+='<tr class="'+(r.paid?'paid-row':'unpaid-row')+'"><td class="pts" data-pts="'+r.kind+':'+r.id+'">'+esc(r.points)+(r.paid?' <span class="paid">✓paid</span>':'')+'</td>';
     for(const[gid]of games){const c=cells[r.id+'_'+gid]||{};
       h+='<td class="cell '+(c.hl?'hl-'+c.hl:'')+'" data-cell="'+r.id+'_'+gid+'">'+esc(c.mark||'')+'</td>';}
-    h+='<td class="team" data-team="'+r.kind+':'+r.id+'">'+esc(r.name)+(r.kind==='player'&&r.uid===uid?' (you)':'')+'</td></tr>';
+    h+='<td class="team" title="'+esc(r.name)+'" data-team="'+r.kind+':'+r.id+'">'+esc(r.name)+(r.kind==='player'&&r.uid===uid?' (you)':'')+'</td></tr>';
   }
   $('grid').innerHTML=h;
   // A player can always tap their own name to fix it, admin or not.
@@ -1376,14 +1377,7 @@ $('adminBtn').onclick=()=>{
    foreground pushes as a toast (FCM does not display them itself). */
 let pushRegState='unknown',pushRegBusy=false;
 function renderMyPush(){
-  const l=$('myPushLbl');if(!l)return;
   const perm=('Notification'in window)?Notification.permission:'unsupported';
-  l.textContent='🔔 My notifications: '+(perm==='unsupported'?'not supported on this browser'
-    :perm==='denied'?'blocked — allow them in browser/site settings'
-    :pushRegState==='on'?'✅ on for this phone'
-    :pushRegState==='working'?'registering…'
-    :perm==='granted'?'allowed — tap Enable notifications to finish'
-    :'off — tap Enable notifications');
   const lbl=perm==='unsupported'?'❌ Notifications not supported on this browser'
     :perm==='denied'?'❌ Notifications blocked — allow in browser/site settings'
     :pushRegState==='on'?'✅ Notifications ON for this phone'
