@@ -17,24 +17,47 @@ module.exports = async (req, res) => {
     const snap = await db.ref('horseraceRaces/' + pool).get();
     if (!snap.exists()) return res.status(404).json({ error: 'no such race' });
     const data = snap.val();
-    const isAdmin = data.meta && data.meta.adminUid === fromUid;
+    const adminSnap = await db.ref('horseraceAdmin/current/uid').get();
+    const globalAdminUid = adminSnap.exists() ? adminSnap.val() : null;
+    const isAdmin = data.meta && (data.meta.adminUid === fromUid || globalAdminUid === fromUid);
+    /* Approval flow (super-obvious, Dec 19): targeted, bypasses the
+       board's notify-off setup state, server-built text only.
+       race-request: creator -> global admin. race-approved/denied:
+       admin -> creator. Exactly one recipient each. */
+    const approval = ['race-request','race-approved','race-denied'].includes(type);
+    let approvalTo = null;
+    if (type === 'race-request') {
+      if (!(data.meta && data.meta.status === 'pending' && data.meta.requestedBy === fromUid))
+        return res.status(403).json({ error: 'only the requesting creator' });
+      approvalTo = globalAdminUid;
+    } else if (type === 'race-approved' || type === 'race-denied') {
+      if (!isAdmin) return res.status(403).json({ error: 'only admin notifies' });
+      approvalTo = data.meta && data.meta.requestedBy;
+    }
+    if (approval && !approvalTo)
+      return res.status(200).json({ sent: 0, reason: 'no recipient' });
     // A player who just put their name on the card may announce that one
     // event; the server builds the text from their verified player row.
     const joined = type === 'player-joined' && data.players && data.players[fromUid]
       && typeof data.players[fromUid].name === 'string' && data.players[fromUid].name;
-    if (!isAdmin && !joined)
+    if (!approval && !isAdmin && !joined)
       return res.status(403).json({ error: 'only admin notifies' });
     const isTest = type === 'test' && isAdmin;
     // Admin push start toggle: meta.notifyEnabled === false means the card
     // is still being set up — send nothing. Missing (older pools) = on.
     // An explicit admin test push still sends, so setup can be verified.
-    if (!isTest && data.meta && data.meta.notifyEnabled === false)
+    if (!approval && !isTest && data.meta && data.meta.notifyEnabled === false)
       return res.status(200).json({ sent: 0, reason: 'notifications off' });
-    const bodyText = joined && !isAdmin
+    const who = String((data.meta && data.meta.requestedByName) || 'Somebody').slice(0, 30);
+    const bodyText = type === 'race-request'
+      ? '🔔 ' + who + ' asked to start a race — tap to approve or deny'
+      : type === 'race-approved' ? '✅ Your race was approved — the board is open'
+      : type === 'race-denied' ? '✕ Your race request was denied'
+      : joined && !isAdmin
       ? String(data.players[fromUid].name).slice(0, 30) + ' put their name on the card'
       : String(message || 'Pool updated').slice(0, 80);
     const url = 'https://nfl-pool-wine.vercel.app/?game=horserace&race=' + pool;
-    const watcherUids = Object.keys(data.watchers || {});
+    const watcherUids = approval ? [approvalTo] : Object.keys(data.watchers || {});
     // token -> [uid, childKey|null] so dead tokens can be pruned.
     const byToken = new Map();
     for (const uid of watcherUids) {
@@ -57,8 +80,10 @@ module.exports = async (req, res) => {
     // which buzzed players twice for one event. Title/body ride in data;
     // the service worker shows the single notification.
     const r = await admin.messaging().sendEachForMulticast({ tokens,
-      data: { title: '🏇 ' + (data.meta.title || 'Horserace'),
-        body: bodyText, pool, url, tag: 'horserace-' + pool } });
+      data: { title: approval ? '🏇 Race approval needed' : '🏇 ' + (data.meta.title || 'Horserace'),
+        body: bodyText, pool, url,
+        tag: approval ? 'horserace-approval-' + pool : 'horserace-' + pool,
+        ...(approval ? { urgent: '1' } : {}) } });
     // Prune tokens FCM says are dead so counts stay honest.
     const dead = [];
     r.responses.forEach((resp, i) => {
