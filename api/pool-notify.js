@@ -17,24 +17,48 @@ module.exports = async (req, res) => {
     const snap = await db.ref('nflPools/' + pool).get();
     if (!snap.exists()) return res.status(404).json({ error: 'no such pool' });
     const data = snap.val();
-    const isAdmin = data.meta && data.meta.adminUid === fromUid;
+    const adminSnap = await db.ref('horseraceAdmin/current/uid').get();
+    const globalAdminUid = adminSnap.exists() ? adminSnap.val() : null;
+    const isAdmin = data.meta && (data.meta.adminUid === fromUid || globalAdminUid === fromUid);
+    /* Approval flow (super-obvious, Dec 19, same as Horserace): targeted,
+       bypasses the card's notify-off setup state, server-built text only.
+       pool-request: creator -> global admin. pool-approved/denied:
+       global admin -> creator. Exactly one recipient each. */
+    const approval = ['pool-request','pool-approved','pool-denied'].includes(type);
+    let approvalTo = null;
+    if (type === 'pool-request') {
+      if (!(data.meta && data.meta.status === 'pending' && data.meta.requestedBy === fromUid))
+        return res.status(403).json({ error: 'only the requesting creator' });
+      approvalTo = globalAdminUid;
+    } else if (type === 'pool-approved' || type === 'pool-denied') {
+      if (globalAdminUid !== fromUid)
+        return res.status(403).json({ error: 'only the approving admin' });
+      approvalTo = data.meta && data.meta.requestedBy;
+    }
+    if (approval && !approvalTo)
+      return res.status(200).json({ sent: 0, reason: 'no recipient' });
     // A player who just put their name on the card may announce that one
     // event; the server builds the text from their verified player row.
     const joined = type === 'player-joined' && data.players && data.players[fromUid]
       && typeof data.players[fromUid].name === 'string' && data.players[fromUid].name;
-    if (!isAdmin && !joined)
+    if (!approval && !isAdmin && !joined)
       return res.status(403).json({ error: 'only admin notifies' });
     const isTest = type === 'test' && isAdmin;
     // Admin push start toggle: meta.notifyEnabled === false means the card
     // is still being set up — send nothing. Missing (older pools) = on.
     // An explicit admin test push still sends, so setup can be verified.
-    if (!isTest && data.meta && data.meta.notifyEnabled === false)
+    if (!approval && !isTest && data.meta && data.meta.notifyEnabled === false)
       return res.status(200).json({ sent: 0, reason: 'notifications off' });
-    const bodyText = joined && !isAdmin
+    const who = String((data.meta && data.meta.requestedByName) || 'Somebody').slice(0, 30);
+    const bodyText = type === 'pool-request'
+      ? '🔔 ' + who + ' asked to start a pool (' + String((data.meta && data.meta.week) || 'NFL POOL').slice(0, 30) + ') — tap to approve or deny'
+      : type === 'pool-approved' ? '✅ Your pool was approved — you are its admin, the card is open'
+      : type === 'pool-denied' ? '✕ Your pool request was denied'
+      : joined && !isAdmin
       ? String(data.players[fromUid].name).slice(0, 30) + ' put their name on the card'
       : String(message || 'Pool updated').slice(0, 80);
     const url = 'https://nfl-pool-wine.vercel.app/?pool=' + pool;
-    const watcherUids = Object.keys(data.watchers || {});
+    const watcherUids = approval ? [approvalTo] : Object.keys(data.watchers || {});
     // token -> [uid, childKey|null] so dead tokens can be pruned.
     const byToken = new Map();
     for (const uid of watcherUids) {
@@ -57,8 +81,10 @@ module.exports = async (req, res) => {
     // which buzzed players twice for one event. Title/body ride in data;
     // the service worker shows the single notification.
     const r = await admin.messaging().sendEachForMulticast({ tokens,
-      data: { title: '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
-        body: bodyText + ' — tap to see the grid.', pool, url, tag: 'nfl-pool-' + pool } });
+      data: { title: approval ? '🏈 Pool approval needed' : '🏈 ' + (data.meta.week || 'NFL Pool') + ' updated',
+        body: approval ? bodyText : bodyText + ' — tap to see the grid.', pool, url,
+        tag: approval ? 'nfl-pool-approval-' + pool : 'nfl-pool-' + pool,
+        ...(approval ? { urgent: '1' } : {}) } });
     // Prune tokens FCM says are dead so counts stay honest.
     const dead = [];
     r.responses.forEach((resp, i) => {
