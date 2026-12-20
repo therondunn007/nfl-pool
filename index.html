@@ -40,12 +40,19 @@ td.cell{font-weight:800;font-size:18px;user-select:none}
 #notifyBar{flex:none;padding:0 12px 8px}
 #notifyCardBtn{display:block;width:100%;min-height:54px;padding:10px 14px;border-radius:12px;font-size:17px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
 #notifyCardBtn small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
-#notifyCardBtn.notify-off{background:#f5c542;color:#111;border:2px solid #fde68a}
+#notifyCardBtn.notify-off{background:#dc2626;color:#fff;border:2px solid #fca5a5}
 #notifyCardBtn.notify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
 #notifyCardBtn:disabled{opacity:.55;cursor:wait}
 #myPushBar{flex:none;display:flex;gap:8px;align-items:center;padding:0 12px 8px;font-size:13px}
 #myPushBar span{flex:1;min-width:0}
 #myPushBtn{flex:none;padding:7px 10px;border-radius:9px;font-size:13px}
+button.push-on{background:#16a34a!important;color:#fff!important;border:2px solid #86efac!important}
+button.push-off{background:#dc2626!important;color:#fff!important;border:2px solid #fca5a5!important}
+button.push-busy{background:#f5c542!important;color:#111!important;border:2px solid #fde68a!important}
+#hr-notifyBtn{width:100%;min-height:54px;padding:10px 14px;border-radius:12px;font-size:17px}
+#hr-notifyBtn small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
+#hr-notifyBtn.hrNotify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
+#hr-notifyBtn.hrNotify-off{background:#dc2626;color:#fff;border:2px solid #fca5a5}
 tr.paid-row td{background:#dcfce7}
 tr.unpaid-row td{background:#fee2e2}
 tr.paid-row td.team,tr.paid-row td.pts{background:#bbf7d0}
@@ -145,6 +152,20 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hr-raceTitle{margin:0}
 @media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:24px}#hrView .playcard{width:76px;height:108px}}
 
+#switchHr{position:relative}
+#hrBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
+#hrBadge.on{display:block}
+#hrAlert{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-start;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px 12px}
+#hrAlert.hidden{display:none!important}
+#hrAlertCard{width:min(520px,100%);background:#fffbeb;color:#111;border:5px solid #dc2626;border-radius:18px;padding:18px;box-shadow:0 18px 60px #000c;animation:hrPulse 1s infinite;text-align:center}
+#hrAlertCard h2{margin:4px 0 8px;font-size:27px;line-height:1.15}
+#hrAlertCard p{font-size:18px;line-height:1.35;margin:8px 0}
+#hrAlertCard .hrAlertBtns{display:flex;gap:10px;margin-top:14px}
+#hrAlertCard .hrAlertBtns button{flex:1;min-height:64px;font-size:20px;border-radius:14px}
+#hrAlertCard button.green{background:#16a34a;color:#fff}
+#hrAlertCard button.red{background:#dc2626;color:#fff}
+@keyframes hrPulse{0%,100%{box-shadow:0 18px 60px #000c}50%{box-shadow:0 0 0 8px #dc262688,0 18px 60px #000c}}
+@media (prefers-reduced-motion:reduce){#hrAlertCard,#hrBadge{animation:none}}
 #hrDoodle{background:#fefce8;color:#1c1917;border:2px solid #a8a29e;border-radius:6px;padding:10px 12px;margin:0 0 12px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(#0000 0 27px,#93c5fd55 27px 28px);font-family:"Comic Sans MS","Segoe Print",cursive;transform:rotate(-.4deg)}
 #hrDoodle .live{font-weight:900;letter-spacing:.06em;font-size:13px}
 #hrDoodle .big{font-size:27px;max-width:62%;font-weight:900;color:#16a34a;-webkit-text-stroke:1px #14532d;letter-spacing:1px;line-height:1.05}
@@ -154,7 +175,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrDoodle .buck{position:absolute;right:8px;top:26px;font-size:17px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
 </style></head><body>
 <header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
-<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool</button><button id="switchHr">🏇 Horserace</button></span><span style="flex:1"></span><span id="role" class="sub"></span>
+<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool</button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
 <button class="ghost" id="zoomOut" aria-label="Zoom out">−</button>
@@ -253,7 +274,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 <p><button id="hr-myPushBtn2" class="ghost">Enable notifications</button></p>
 </div></section></div></div>
 <div id="notifyBar" class="hidden">
-<button id="notifyCardBtn" class="notify-off" aria-pressed="false">🔕 Notifications OFF — tap when card is ready</button>
+<button id="notifyCardBtn" class="notify-off" aria-pressed="false">❌ Notifications OFF — tap when card is ready</button>
 </div>
 
 <div id="cardLegend" class="hidden" aria-label="Card legend: green means paid, red means unpaid, yellow means losses">
@@ -278,6 +299,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 </div>
 
 <div id="panel" class="card hidden"></div>
+<div id="hrAlert" class="hidden" role="alertdialog" aria-live="assertive" aria-label="Horserace approval alert"><div id="hrAlertCard"></div></div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -299,7 +321,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19d';
+const BUILD='build 2026-12-19e';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -317,8 +339,8 @@ function renderNotifyBtn(){
   b.disabled=notifyBusy;
   b.innerHTML=notifyBusy?'🔔 Updating notifications…'
     :viewAsPlayer?'👑 You\'re admin — player view<small>Tap to get admin controls and the notifications switch back</small>'
-    :on?'🔔 Notifications ON<small>Everybody gets buzzed on card changes — tap to turn off</small>'
-       :'🔕 Notifications OFF — tap when card is ready<small>Nobody gets buzzed while you set the card up</small>';
+    :on?'✅ Notifications ON<small>Everybody gets buzzed on card changes — tap to turn off</small>'
+       :'❌ Notifications OFF — tap when card is ready<small>Nobody gets buzzed while you set the card up</small>';
 }
 async function setNotifyEnabled(turnOn){
   if(!isAdmin||viewAsPlayer)return toast('Admin only — back to admin controls first');
@@ -379,6 +401,9 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 firebase.auth().signInAnonymously().then(c=>{uid=c.user.uid;init();});
 function init(){
   const q=new URLSearchParams(location.search);
+  /* Horserace approval alerts are global: listen from first open, on the
+     NFL screen too, so a race request can never sit unseen in a list. */
+  hrListenAdmin();hrStartList();
   // Fresh open lands on the main home screen (pools list + create/join) —
   // never auto-reopens the last pool (Theron Dec 14, 2026). Home instead
   // shows a big one-tap resume card for the last pool this device opened.
@@ -1173,12 +1198,21 @@ function renderMyPush(){
   const perm=('Notification'in window)?Notification.permission:'unsupported';
   l.textContent='🔔 My notifications: '+(perm==='unsupported'?'not supported on this browser'
     :perm==='denied'?'blocked — allow them in browser/site settings'
-    :pushRegState==='on'?'on for this phone ✓'
+    :pushRegState==='on'?'✅ on for this phone'
     :pushRegState==='working'?'registering…'
     :perm==='granted'?'allowed — tap Enable notifications to finish'
     :'off — tap Enable notifications');
-  const b=$('myPushBtn');
-  if(b)b.classList.toggle('hidden',perm==='unsupported'||perm==='denied'||pushRegState==='on'||pushRegState==='working');
+  const lbl=perm==='unsupported'?'❌ Notifications not supported on this browser'
+    :perm==='denied'?'❌ Notifications blocked — allow in browser/site settings'
+    :pushRegState==='on'?'✅ Notifications ON for this phone'
+    :pushRegState==='working'?'⏳ Registering this phone…'
+    :pushRegState==='error'?'❌ Registration failed — tap to retry'
+    :'❌ Enable notifications';
+  const cls=pushRegState==='on'?'push-on':pushRegState==='working'?'push-busy':'push-off';
+  ['myPushBtn','hr-myPushBtn','hr-myPushBtn2'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
+    x.className=cls;
+    x.disabled=perm==='unsupported'||perm==='denied'||pushRegState==='on'||pushRegState==='working';}});
+  const hl=$('hr-myPushLbl');if(hl)hl.textContent=pushRegState==='on'?'Race approvals and race updates will buzz this phone, even closed.':'';
 }
 async function pushRegister(){
   if(pushRegBusy||!uid||!('Notification'in window)||!('serviceWorker'in navigator))return false;
@@ -1216,14 +1250,16 @@ async function pushEnable(){
           :'Could not register this phone — close/reopen the app and try again');
 }
 function maybeAskNotify(){
+  renderMyPush(); /* paint green-check / red-X state on every open */
   if(!('Notification'in window))return;
   // Already allowed: silently (re)register every open — token may have
   // rotated, uid may have changed, old root-scope subscription is dead.
   if(Notification.permission==='granted'){pushRegister();return;}
   if(localStorage.getItem('poolNotifyAsked'))return;
+  if(!$('hrAlert').classList.contains('hidden'))return; // approval pop-up first; retried when it clears
   if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
   const hr=!$('hrView').classList.contains('hidden');
-  panel(hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
+  panel(hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when a race needs your approval, the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
           :'<h3>🔔 Pool updates</h3><p>Get a phone notification when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
   $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');renderMyPush();};
   $('nYes').onclick=async()=>{$('panel').classList.add('hidden');pushEnable();};
@@ -1300,7 +1336,72 @@ function hrAdminName(){return (hrGlobalAdmin&&hrGlobalAdmin.name)||'the admin'}
 function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/current');
  hrAdminRef.on('value',snap=>{hrGlobalAdmin=snap.val()||null;
   if(hrIsGlobalAdmin())db.ref('horseraceAdmin/secret/passCode').once('value').then(x=>{hrAdminCode=x.val()||''}).catch(()=>{});
-  hrRenderAdminBox();hrRenderRaceList();if(hrRace)hrRender();});}
+  hrRenderAdminBox();hrRenderRaceList();hrRenderAlert();if(hrRace)hrRender();});}
+
+/* ===== Super-obvious approval alerts (Theron Dec 19) =====
+   Admin: a pending race request pops up over ANY screen (NFL Pool too),
+   with badge + sound + vibrate, and STAYS until Approve or Deny — oldest
+   first, like the card games' friend pop-ups. Creator: approved/denied
+   pops up the same way until "Got it". Push (closed app) rides
+   /api/horserace-notify types race-request / race-approved / race-denied. */
+let hrAlertKey='',hrAlertRepeat=null;
+function hrMyPending(){try{return JSON.parse(localStorage.getItem('hrMyPending')||'{}')}catch(e){return{}}}
+function hrSaveMyPending(o){try{localStorage.setItem('hrMyPending',JSON.stringify(o))}catch(e){}}
+function hrRememberMyPending(c,title){const o=hrMyPending();o[c]={title:title||'HORSERACE',at:Date.now()};hrSaveMyPending(o)}
+function hrForgetMyPending(c){const o=hrMyPending();delete o[c];hrSaveMyPending(o)}
+function hrPendingRaces(){return hrListRows.filter(([,r])=>(r.meta.status||'approved')==='pending')
+ .sort((a,b)=>(a[1].meta.created||a[1].meta.updated||0)-(b[1].meta.created||b[1].meta.updated||0))}
+function hrAlertNoise(){try{if(navigator.vibrate)navigator.vibrate([250,120,250,120,450])}catch(e){}
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const ctx=hrAlertNoise.ctx||(hrAlertNoise.ctx=new AC());if(ctx.state==='suspended')ctx.resume();
+  [880,1175,880].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.18,ctx.currentTime+i*.22);
+   g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.22+.2);
+   o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*.22);o.stop(ctx.currentTime+i*.22+.21);});}catch(e){}}
+function hrRenderAlert(){
+ const box=$('hrAlert'),card=$('hrAlertCard'),badge=$('hrBadge');if(!box||!card)return;
+ const pend=hrIsGlobalAdmin()?hrPendingRaces():[];
+ /* Creator-side news: my pending race approved, or gone (= denied). */
+ let news=null;
+ if(uid&&!hrIsGlobalAdmin()){
+  const mine=hrMyPending();
+  for(const c of Object.keys(mine)){
+   const row=hrListRows.find(([k])=>k===c);
+   if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'approved',code:c,title:row[1].meta.title||mine[c].title};break}
+   if(!row&&hrListLoaded){news={kind:'denied',code:c,title:mine[c].title};break}}}
+ const count=pend.length;
+ if(badge){badge.textContent=count||'';badge.classList.toggle('on',count>0)}
+ document.title=(count?'('+count+') ':'')+'NFL Pool + Horserace';
+ try{if(navigator.setAppBadge){if(count)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}}catch(e){}
+ let key='',html='';
+ if(count){const[c,r]=pend[0];key='admin:'+pend.map(([k])=>k).join(',');
+  html='<div style="font-size:44px">🏇🔔</div><h2>Race approval needed!</h2>'+
+  '<p><b>'+esc(r.meta.requestedByName||'Somebody')+'</b> asked to start race <b>'+esc(r.meta.title||'HORSERACE')+'</b> ('+c+').</p>'+
+  '<p>It does not go live until you approve it.</p>'+
+  (count>1?'<p><b>'+count+' requests waiting</b> — this is the oldest. The next one pops up right after.</p>':'')+
+  '<div class="hrAlertBtns"><button class="green" id="hrAlertApprove">✅ Approve</button>'+
+  '<button class="red" id="hrAlertDeny">✕ Deny</button></div>';}
+ else if(news){key='news:'+news.kind+':'+news.code;
+  html=news.kind==='approved'
+   ?'<div style="font-size:44px">🏇✅</div><h2>Your race was approved!</h2><p><b>'+esc(hrAdminName())+'</b> approved <b>'+esc(news.title)+'</b> ('+news.code+') — the board is open.</p>'+
+    '<div class="hrAlertBtns"><button class="green" id="hrAlertOpen">🏇 Open my race</button><button id="hrAlertGot">Got it</button></div>'
+   :'<div style="font-size:44px">🏇✕</div><h2>Race request denied</h2><p><b>'+esc(hrAdminName())+'</b> denied your race request <b>'+esc(news.title)+'</b> ('+news.code+').</p>'+
+    '<div class="hrAlertBtns"><button id="hrAlertGot">Got it</button></div>';}
+ if(!key){const was=!!hrAlertKey;box.classList.add('hidden');card.innerHTML='';hrAlertKey='';
+  if(hrAlertRepeat){clearInterval(hrAlertRepeat);hrAlertRepeat=null}
+  if(was)setTimeout(maybeAskNotify,400); /* first-open notify ask, once the pop-up clears */
+  return}
+ const isNew=key!==hrAlertKey;
+ if(isNew){card.innerHTML=html;box.classList.remove('hidden');hrAlertKey=key;hrAlertNoise();
+  if(hrAlertRepeat)clearInterval(hrAlertRepeat);
+  /* Keep nagging every 30s while it sits unanswered — super obvious. */
+  hrAlertRepeat=setInterval(()=>{if(!$('hrAlert').classList.contains('hidden'))hrAlertNoise()},30000);
+  const ap=$('hrAlertApprove'),dn=$('hrAlertDeny'),op=$('hrAlertOpen'),got=$('hrAlertGot');
+  if(ap)ap.onclick=()=>hrApproveRace(pend[0][0]);
+  if(dn)dn.onclick=()=>hrDenyRace(pend[0][0]);
+  if(op)op.onclick=()=>{hrForgetMyPending(news.code);hrRenderAlert();switchGame('horserace',news.code)};
+  if(got)got.onclick=()=>{hrForgetMyPending(news.code);hrRenderAlert()};}
+}
 function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
  const head=$('hr-createHead'),note=$('hr-createNote'),btn=$('hr-createBtn');
  if(!hrGlobalAdmin){
@@ -1349,8 +1450,9 @@ async function hrAdminLogin(nameRaw,codeRaw){if(!hrGlobalAdmin)return toast('No 
   toast('👑 You are admin now, '+name);$('panel').classList.add('hidden');}
  catch(e){toast('Admin code did not match')}}
 async function hrApproveRace(c){await db.ref('horseraceRaces/'+c+'/meta').update({status:'approved',adminUid:uid,adminName:hrAdminName(),updated:Date.now()});
- toast('✅ Race '+c+' approved');hrNotifyRace(c,null,'🏇 Your race was approved by '+hrAdminName()+' — board is open')}
+ toast('✅ Race '+c+' approved');hrNotifyRace(c,'race-approved','🏇 Your race was approved by '+hrAdminName()+' — board is open')}
 async function hrDenyRace(c){if(!confirm('Deny race request '+c+'? It will be deleted.'))return;
+ await hrNotifyRace(c,'race-denied','🏇 Your race request was denied by '+hrAdminName()); /* before delete, so server can find the creator */
  await db.ref('horseraceRaces/'+c).remove();toast('Race request '+c+' denied')}
 const HR_SUITS=[{id:'spades',sym:'♠',name:'Spades',cls:'black'},{id:'hearts',sym:'♥',name:'Hearts',cls:'red'},{id:'diamonds',sym:'♦',name:'Diamonds',cls:'red'},{id:'clubs',sym:'♣',name:'Clubs',cls:'black'}];
 const HR_HORSES=[{id:'2',name:'Deuce'},{id:'3',name:'Three'},{id:'4',name:'Four'},{id:'5',name:'Five'},{id:'6',name:'Six'},{id:'7',name:'Seven'},{id:'8',name:'Eight'},{id:'9',name:'Nine'},{id:'10',name:'Ten'},{id:'J',name:'Jack'},{id:'Q',name:'Queen'},{id:'K',name:'King'},{id:'A',name:'Ace'}];
@@ -1373,10 +1475,10 @@ function hrRankOfCard(card){return String(card).slice(0,-1)}
 /*PURE-START*/
 function hrApplyFlip(state,card){const st=JSON.parse(JSON.stringify(state));const rank=hrRankOfCard(card);if(!HR_RANKS.includes(rank)||st.winner)return st;st.pos=st.pos||{};st.pos[rank]=Math.min(HR_FINISH,(st.pos[rank]||0)+1);st.flipped=(st.flipped||0)+1;st.deckIdx=(st.deckIdx||0)+1;st.lastCard=card;if(st.pos[rank]>=HR_FINISH){st.winner=rank;st.phase='finished'}return st}
 /*PURE-END*/
-let hrListRef=null;
-function hrStartList(){if(hrListRef)return;hrListRef=db.ref('horseraceRaces');hrListRef.on('value',snap=>{const all=snap.val()||{};
+let hrListRef=null,hrListLoaded=false;
+function hrStartList(){if(hrListRef)return;hrListRef=db.ref('horseraceRaces');hrListRef.on('value',snap=>{hrListLoaded=true;const all=snap.val()||{};
  hrListRows=Object.entries(all).filter(([,r])=>r&&r.meta).sort((a,b)=>(b[1].meta.updated||0)-(a[1].meta.updated||0));
- hrRenderAdminBox();hrRenderRaceList();});}
+ hrRenderAdminBox();hrRenderRaceList();hrRenderAlert();});}
 function hrRenderRaceList(){const el=$('hr-raceList');if(!el)return;
  const rows=hrListRows.filter(([,r])=>{const st=r.meta.status||'approved';
   return st!=='pending'||hrIsGlobalAdmin()||r.meta.requestedBy===uid;});
@@ -1403,12 +1505,14 @@ $('hr-createBtn').onclick=async()=>{
  state:{phase:'setup',pos:hrStartPos(),flipped:0,deckIdx:0,lastCard:'',winner:''},slots:{},
  players:{[uid]:{name:creator,paid:false,at:Date.now()}},watchers:{[uid]:true}};
  try{await db.ref('horseraceRaces/'+hrCode).set(data)}catch(e){return toast('Could not send the race request — try again')}
+ if(!mine){hrRememberMyPending(hrCode,data.meta.title);
+  hrNotifyRace(hrCode,'race-request','🏇 '+creator+' asked to start a race — tap to approve or deny');}
  hrOpenRace(hrCode);
  toast(mine?'Race '+hrCode+' created — notifications off until you tap the button when the board is ready'
            :'📩 Request sent — waiting for '+hrAdminName()+' to approve race '+hrCode)};
 $('hr-joinBtn').onclick=()=>{const c=hrNormCode($('hr-joinCode').value);if(c)hrOpenRace(c)};
 
-function hrOpenRace(c){hrCode=c;hrWatcherSet=false;hrSloganIdx=[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HR_SLOGANS.length;hrStartSlogans();if(hrListRef){hrListRef.off();hrListRef=null}
+function hrOpenRace(c){hrCode=c;hrWatcherSet=false;hrSloganIdx=[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HR_SLOGANS.length;hrStartSlogans();/* keep global list listener: approval pop-up on any screen */
  $('hr-home').classList.add('hidden');$('hr-race').classList.remove('hidden');
  history.replaceState(null,'','?game=horserace&race='+c);
  if(hrRef)hrRef.off();hrRef=db.ref('horseraceRaces/'+c);
@@ -1431,7 +1535,7 @@ function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
    :'<p class="small">Only '+esc(hrAdminName())+' can approve it.</p>')+'</div>';
  if($('hr-approveBtn'))$('hr-approveBtn').onclick=()=>hrApproveRace(hrCode);
  if($('hr-denyBtn'))$('hr-denyBtn').onclick=()=>hrDenyRace(hrCode);
- if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
+ if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;hrForgetMyPending(hrCode);await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
  $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,52-(st.deckIdx||0))+' left':'';
  const fc=$('hr-flipCard');
  if(st.lastCard&&st.lastCard!==hrLastFlipSeen){hrLastFlipSeen=st.lastCard;fc.textContent=st.lastCard;fc.className='playcard hrFlip '+(hrSuitOfCard(st.lastCard)||{}).cls;
@@ -1458,7 +1562,7 @@ function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
  $('hr-startBtn').disabled=st.phase!=='setup';$('hr-flipBtn').disabled=st.phase!=='racing';
  $('hr-notifyBtn').classList.toggle('hidden',!hrAdminActive()||pend);
  const on=m.notifyEnabled!==false;$('hr-notifyBtn').className=on?'hrNotify-on':'hrNotify-off';
- $('hr-notifyBtn').innerHTML=on?'🔔 Notifications ON<small style="display:block">Players buzz on race start / finish — tap to turn off</small>':'🔕 Notifications OFF — tap when board is ready';
+ $('hr-notifyBtn').innerHTML=on?'✅ Notifications ON<small>Players buzz on race start / finish — tap to turn off</small>':'❌ Notifications OFF — tap when board is ready';
  $('hr-roleBtn').textContent=(hrIsAdmin||hrIsGlobalAdmin())?(hrViewAsPlayer?'👑 Back to admin controls':'👀 View as player'):'👑 Log in as admin ('+hrAdminName()+')';
  const mine=hrRace.players&&hrRace.players[uid];
  if(mine)$('hr-myName').value=mine.name;
@@ -1521,7 +1625,7 @@ function hrStartSlogans(){const el=$('hrSlogan');if(el)el.textContent=HR_SLOGANS
  if(hrSloganTimer)clearInterval(hrSloganTimer);hrSloganTimer=setInterval(hrRotateSlogan,12000);}
 function hrInit(raceCode){hrStartSlogans();hrListenAdmin();
  if(raceCode)hrOpenRace(raceCode);else{$('hr-home').classList.remove('hidden');$('hr-race').classList.add('hidden');hrStartList();maybeAskNotify();}}
-function hrHide(){if(hrRef){hrRef.off();hrRef=null;}if(hrListRef){hrListRef.off();hrListRef=null;}if(hrAdminRef){hrAdminRef.off();hrAdminRef=null;}hrStopAuto&&hrStopAuto();}
+function hrHide(){if(hrRef){hrRef.off();hrRef=null;}hrStopAuto&&hrStopAuto();/* admin+race-list listeners stay on: approval pop-up works on the NFL screen too */}
 
 /* Game switcher: NFL Pool <-> Horserace, same app/link. Players opening a
    ?game=horserace&race=CODE link land straight in Horserace; ?pool=CODE

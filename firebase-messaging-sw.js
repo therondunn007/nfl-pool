@@ -16,12 +16,18 @@ messaging.onBackgroundMessage(function (payload) {
   var title = data.title || notif.title || 'Someone joined your NFL Pool table';
   var body = data.body || notif.body || 'Tap to jump in.';
   var url = data.url || 'https://nfl-pool-wine.vercel.app';
+  var urgent = data.urgent === '1';
   self.registration.showNotification(title, {
     body: body,
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     data: { url: url },
-    tag: data.tag || 'nfl-pool'
+    tag: data.tag || 'nfl-pool',
+    /* Approval pushes: stay on screen until tapped, buzz hard, and a
+       repeat for the same race re-alerts instead of silently replacing. */
+    requireInteraction: urgent,
+    renotify: urgent,
+    vibrate: urgent ? [250, 120, 250, 120, 450] : undefined
   });
 });
 
