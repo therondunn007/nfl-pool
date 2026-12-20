@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NFL Pool + Horserace</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Horserace's Boards — NFL Pool + Horserace</title><meta name="application-name" content="Horserace's Boards"><meta name="apple-mobile-web-app-title" content="Horserace's Boards"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b3d2e">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff;display:flex;flex-direction:column;height:100dvh}
 header{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
-h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
+h1{font-size:20px;margin:0}.brand{font-size:13px;font-weight:800;letter-spacing:.04em;opacity:.9}.sub{opacity:.85;font-size:13px}
 button{background:#f5c542;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
 button.ghost{background:#14532d;color:#fff;border:1px solid #ffffff55}
 button.danger{background:#dc2626;color:#fff}
@@ -178,7 +178,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrDoodle svg{position:absolute;right:4px;bottom:0;width:118px;height:86px;opacity:.9}
 #hrDoodle .buck{position:absolute;right:8px;top:26px;font-size:17px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
 </style></head><body>
-<header><div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
+<header><div><div class="brand">🏇 Horserace's Boards</div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
 <span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
@@ -330,7 +330,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19f';
+const BUILD='build 2026-12-19g';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -425,7 +425,7 @@ function init(){
   if(q.get('game')==='horserace'||q.get('race')){switchGame('horserace',(q.get('race')||'').toUpperCase()||null);return;}
   if(code) openPool(code);
   else {try{localStorage.removeItem('poolCode');}catch(e){}
-    $('home').classList.remove('hidden');startPoolList();maybeAskNotify();}
+    $('home').classList.remove('hidden');$('subtitle').textContent=BUILD;startPoolList();maybeAskNotify();}
 }
 $('createBtn').onclick=async()=>{
   if(!hrGlobalAdmin)return toast('Set up the admin first — Horserace tab, top of the screen');
@@ -648,7 +648,7 @@ function goHome(prefill){
   $('zoomCtl').classList.add('hidden');$('myNameBtn').classList.add('hidden');
   $('homeBtn').classList.add('hidden');$('shareBtn').classList.add('hidden');$('adminBtn').classList.add('hidden');
   $('panel').classList.add('hidden');
-  $('title').textContent='🏈 NFL Pool';$('subtitle').textContent='';$('role').textContent='';
+  $('title').textContent='🏈 NFL Pool';$('subtitle').textContent=BUILD;$('role').textContent='';
   if(prefill){$('joinCode').value=prefill;$('joinAdminPool').value=prefill;}
   $('home').classList.remove('hidden');startPoolList();syncBarH();
 }
@@ -1220,7 +1220,7 @@ $('shareBtn').onclick=()=>{
   $('copyBtn').onclick=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)
       navigator.clipboard.writeText(url).then(()=>toast('Link copied')).catch(()=>toast('Long-press the link above to copy'));
     else toast('Long-press the link above to copy');};
-  const sg=$('shareGo');if(sg)sg.onclick=()=>navigator.share({title:'NFL Pool '+code,text:'NFL Pool — open and continue as player, or log in as admin with the admin code.',url}).catch(()=>{});
+  const sg=$('shareGo');if(sg)sg.onclick=()=>navigator.share({title:"Horserace's Boards — NFL Pool "+code,text:"Horserace's Boards (NFL Pool) — open and continue as player, or log in as admin with the admin code.",url}).catch(()=>{});
 };
 $('adminBtn').onclick=()=>{
   if(!code||!pool)return toast('Open a pool first');
@@ -1495,7 +1495,7 @@ function hrRenderAlert(){
  const count=queue.length;
  if(badge){badge.textContent=raceCount||'';badge.classList.toggle('on',raceCount>0)}
  if(nbadge){nbadge.textContent=poolCount||'';nbadge.classList.toggle('on',poolCount>0)}
- document.title=(count?'('+count+') ':'')+'NFL Pool + Horserace';
+ document.title=(count?'('+count+') ':'')+"Horserace's Boards";
  try{if(navigator.setAppBadge){if(count)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}}catch(e){}
  let key='',html='';
  if(count){const q=queue[0],r=q.meta;key='admin:'+queue.map(x=>x.kind+':'+x.code).join(',');
@@ -1774,7 +1774,7 @@ function switchGame(game,raceCode){
     hrInit(raceCode||null);
   }else{
     hrHide();$('hrView').classList.add('hidden');
-    $('title').textContent='🏈 NFL Pool';$('subtitle').textContent='';$('role').textContent='';
+    $('title').textContent='🏈 NFL Pool';$('subtitle').textContent=BUILD;$('role').textContent='';
     history.replaceState(null,'',location.pathname);
     goHome();
   }

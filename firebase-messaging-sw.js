@@ -1,4 +1,4 @@
-// Firebase Cloud Messaging service worker for NFL Pool.
+// Firebase Cloud Messaging service worker for Horserace's Boards.
 // Registered automatically by Firebase Messaging as /firebase-messaging-sw.js.
 // Shows the "someone joined your table" and "the host started the game"
 // notifications when the app is closed; tapping one opens the game
@@ -13,7 +13,7 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage(function (payload) {
   var data = payload.data || {};
   var notif = payload.notification || {};
-  var title = data.title || notif.title || 'Someone joined your NFL Pool table';
+  var title = data.title || notif.title || "Someone joined your board on Horserace's Boards";
   var body = data.body || notif.body || 'Tap to jump in.';
   var url = data.url || 'https://nfl-pool-wine.vercel.app';
   var urgent = data.urgent === '1';
