@@ -123,13 +123,17 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 .hr-card{max-width:none;margin:12px 0}
 #hrView .pot{font-size:28px;font-weight:900;color:#b45309}
 #hrView .track{background:#fef3c7;color:#111;border-radius:16px;padding:10px;overflow:hidden}
-#hrView .lane{display:grid;grid-template-columns:38px 1fr 56px;align-items:center;gap:6px;margin:4px 0}
+#hrView .lane{display:grid;grid-template-columns:34px 1fr 74px;align-items:center;gap:6px;margin:4px 0}
 #hrView .lane .suit{font-size:19px;font-weight:900;text-align:center}#hrView .red{color:#dc2626}#hrView .black{color:#111}
-#hrView .rail{position:relative;height:36px;background:repeating-linear-gradient(90deg,#fff8 0 2px,transparent 2px calc(100%/10)),linear-gradient(#d6a35c,#b97f35);border:2px solid #7c4a12;border-radius:10px}
-#hrView .finish{position:absolute;right:4px;top:0;bottom:0;width:12px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/12px 12px}
-#hrView .horse{position:absolute;top:0;font-size:27px;transition:left .65s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 3px 2px #0008)}
-#hrView .horse .ace{position:absolute;left:19px;top:-3px;background:#fff;border-radius:5px;font-size:13px;font-weight:900;padding:1px 4px;border:1px solid #999}
+#hrView .rail{position:relative;height:44px;background:repeating-linear-gradient(90deg,#fff9 0 2px,transparent 2px calc(100%/11)),linear-gradient(#d6a35c,#b97f35);border:2px solid #7c4a12;border-radius:10px;overflow:hidden}
+#hrView .finish{position:absolute;right:0;top:0;bottom:0;width:11px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/11px 11px;z-index:1}
+#hrView .here{position:absolute;top:0;bottom:0;width:calc(100%/11);background:#facc15;box-shadow:inset 0 0 0 3px #16a34a;transition:left .65s cubic-bezier(.2,1.4,.4,1)}
+#hrView .here b{position:absolute;left:50%;transform:translateX(-50%);bottom:1px;background:#14532d;color:#fff;border-radius:999px;padding:0 5px;text-align:center;font-size:11px;line-height:14px;font-weight:900;z-index:3}
+#hrView .horse{position:absolute;top:0;width:calc(100%/11);text-align:center;font-size:20px;line-height:30px;transition:left .65s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 3px 2px #0008);z-index:2}
+#hrView .horse .flip{display:inline-block;transform:scaleX(-1)} /* 🐎 faces left; flip to face the finish (right) */
+#hrView .horse .ace{position:absolute;right:0;top:-2px;background:#fff;border-radius:5px;font-size:12px;line-height:15px;font-weight:900;padding:1px 3px;border:1px solid #999}
 #hrView .pos{font-weight:900;text-align:center;min-width:0;word-break:break-word}
+#hrView .pos .step{display:inline-block;background:#14532d;color:#fff;border-radius:999px;padding:2px 7px;font-size:13px;white-space:nowrap}
 #hrView .pos small{font-size:11px;font-weight:700}
 #hrView .flipbox{display:flex;gap:14px;align-items:center;justify-content:center}
 #hrView .playcard{width:92px;height:128px;background:#fff;color:#111;border-radius:12px;border:2px solid #999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:42px;font-weight:900;box-shadow:0 6px 14px #0006}
@@ -150,7 +154,7 @@ td.team,th.team{width:76px;min-width:76px;max-width:76px;font-size:13px;padding:
 #hrView input,#hrView select{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;margin:5px 0}
 #hrView .small{font-size:13px;opacity:.8}
 #hr-raceTitle{margin:0}
-@media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:24px}#hrView .playcard{width:76px;height:108px}}
+@media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:20px}#hrView .playcard{width:76px;height:108px}}
 
 #switchHr,#switchNfl{position:relative}
 #hrBadge,#nflBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
@@ -397,7 +401,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-19i';
+const BUILD='build 2026-12-19j';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1738,8 +1742,8 @@ function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
  if(st.lastCard&&st.lastCard!==hrLastFlipSeen){hrLastFlipSeen=st.lastCard;fc.textContent=st.lastCard;fc.className='playcard hrFlip '+(hrSuitOfCard(st.lastCard)||{}).cls;
   $('hr-flipLbl').textContent=st.lastCard+' — the '+hrHorse(hrRankOfCard(st.lastCard)).name+' horse moves one step';}
  else if(!st.lastCard){fc.textContent='?';fc.className='playcard'}
- $('hr-track').innerHTML=HR_HORSES.map(h=>{const p=(st.pos&&st.pos[h.id])||0;const left=1+p/HR_FINISH*86;const owner=hrSlotsOf(hrRace)[h.id];
-  return '<div class="lane"><div class="suit">'+h.id+'</div><div class="rail"><div class="finish"></div><div class="horse" style="left:'+left+'%">🐎<span class="ace">'+h.id+'</span></div></div><div class="pos">'+p+'/'+HR_FINISH+(owner&&owner.name?'<br><small>'+esc(owner.name)+'</small>':'')+'</div></div>'}).join('');
+ $('hr-track').innerHTML=HR_HORSES.map(h=>{const p=Math.max(0,Math.min(HR_FINISH,(st.pos&&st.pos[h.id])||0));const left=p*100/(HR_FINISH+1);const owner=hrSlotsOf(hrRace)[h.id];
+  return '<div class="lane"><div class="suit">'+h.id+'</div><div class="rail" aria-label="'+h.name+' horse on step '+p+' of '+HR_FINISH+'"><div class="here" style="left:'+left+'%"><b>'+p+'</b></div><div class="finish"></div><div class="horse" style="left:'+left+'%' +(p>=HR_FINISH?';transform:translateX(-6px)':'')+'"><span class="flip">🐎</span></div></div><div class="pos"><span class="step">Step '+p+'/'+HR_FINISH+'</span>'+(owner&&owner.name?'<br><small>'+esc(owner.name)+'</small>':'')+'</div></div>'}).join('');
  $('hr-slots').innerHTML=HR_HORSES.map(h=>{const sl=hrSlotsOf(hrRace)[h.id];
    return '<div class="slot '+(sl&&sl.name?'filled '+(sl.paid?'paid':'unpaid'):'')+(st.winner===h.id&&sl&&sl.name?' win':'')+'" data-slot="'+h.id+'"><div class="rank">'+h.id+'</div><div class="hname">'+h.name+' horse · 1 token</div>'+(sl&&sl.name?esc(sl.name)+'<br><small>'+(sl.paid?'paid':'not paid')+(sl.buyin?' · '+esc(sl.buyin):'')+'</small>':'<small>empty</small>')+'</div>'}).join('');
  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>hrSlotTap(el.dataset.slot));
