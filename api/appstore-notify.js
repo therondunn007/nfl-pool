@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
     if (!token) {
       await release();
       return res.status(200).json({ sent: 0,
-        reason: 'admin phone not registered for native push' });
+        reason: 'admin phone not registered for native push', tokenPresent: false });
     }
 
     const appName = String(msg.app || 'an app').slice(0, 80);
@@ -102,7 +102,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ sent: 0,
         reason: code || 'send failed' });
     }
-    return res.status(200).json({ sent: 1 });
+    return res.status(200).json({ sent: 1, tokenPresent: true });
   } catch (e) {
     return res.status(500).json({ error: 'notify failed: ' +
       ((e && (e.code || e.message)) || 'unknown') });
