@@ -49,8 +49,8 @@ module.exports = async (req, res) => {
     const r = await admin.messaging().sendEachForMulticast({ tokens,
       data: { title: '💬 Buyer message · Shiloh Valley Farm\'s App Store',
         body: who + ' paid ' + price + ' for ' + appName +
-          ' — open the App Store, Buyer inbox, send their code',
-        url: 'https://nfl-pool-wine.vercel.app/link-buyer-alerts.html',
+          ' — tap to open your Buyer inbox',
+        url: 'https://nfl-pool-wine.vercel.app/link-buyer-alerts.html?inbox=1',
         tag: 'appstore-buyer-' + id, urgent: '1' } });
     const dead = [];
     r.responses.forEach((resp, i) => {
