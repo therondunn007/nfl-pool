@@ -229,7 +229,7 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 #nbaDoodle .slogan{font-size:19px;font-weight:700;transition:opacity .5s;min-height:26px;max-width:72%}
 #nbaDoodle .sub2{font-size:13px;max-width:72%}
 #nbaDoodle svg{position:absolute;z-index:1;right:4px;bottom:0;width:104px;height:104px;opacity:.95}
-#nbaDoodle .luck{position:absolute;right:6px;top:30px;z-index:2;font-size:16px;line-height:1.15;text-align:center;font-weight:900;color:#b91c1c;transform:rotate(6deg);background:rgba(254,252,232,.92);border:2px dashed #dc2626;border-radius:10px;padding:3px 7px;text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff;box-shadow:0 2px 6px #0003}
+#nbaDoodle .luck{position:absolute;right:6px;top:30px;z-index:2;font-size:16px;line-height:1.15;text-align:center;font-weight:900;color:#b91c1c;transform:rotate(6deg);background:transparent;border:none;padding:3px 7px;text-shadow:0 1px 0 #fff8,0 -1px 0 #fff8,1px 0 0 #fff8,-1px 0 0 #fff8,0 0 6px #fff6;box-shadow:none}
 #nba-legend span{display:inline-block;padding:3px 8px;border-radius:8px;margin:2px;color:#111}
 #nba-gridWrap{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:3px solid #65a30d;border-radius:10px;background:#fff;touch-action:pan-x pan-y}
 #nba-grid{border-collapse:collapse;min-width:0;width:auto;background:#fff;color:#111}
@@ -548,7 +548,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20v';
+const BUILD='build 2026-12-20w';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
