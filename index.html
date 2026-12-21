@@ -75,12 +75,12 @@ button.unpaidbtn{background:#dc2626;color:#fff}
 .pool-row .who b{display:block;overflow-wrap:anywhere;white-space:normal;line-height:1.2}
 .pool-row small{opacity:.75;display:block}
 .pool-row button{flex:none}
-#resumePool{border:3px solid #f5c542;background:#14532d;color:#fff;border-radius:14px;padding:12px;margin:0 0 14px;box-shadow:0 4px 14px #0003}
-#resumePool .resume-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
-#resumeBtn{display:block;width:100%;min-height:68px;margin:8px 0 4px;padding:12px 14px;border-radius:12px;background:#f5c542;color:#111;text-align:left;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
-#resumeBtn small{display:block;margin-top:4px;font-size:13px;font-weight:600;opacity:.85}
-#resumePool .resume-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#resumePool .resume-actions button{flex:1 1 130px;background:transparent;color:#fff;border:1px solid #ffffff88;padding:8px 10px}
+#resumePool,#hrResumeRace{border:3px solid #f5c542;background:#14532d;color:#fff;border-radius:14px;padding:12px;margin:0 0 14px;box-shadow:0 4px 14px #0003}
+#resumePool .resume-kicker,#hrResumeRace .resume-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
+#resumeBtn,#hrResumeBtn{display:block;width:100%;min-height:68px;margin:8px 0 4px;padding:12px 14px;border-radius:12px;background:#f5c542;color:#111;text-align:left;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+#resumeBtn small,#hrResumeBtn small{display:block;margin-top:4px;font-size:13px;font-weight:600;opacity:.85}
+#resumePool .resume-actions,#hrResumeRace .resume-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#resumePool .resume-actions button,#hrResumeRace .resume-actions button{flex:1 1 130px;background:transparent;color:#fff;border:1px solid #ffffff88;padding:8px 10px}
 #bar{position:fixed;bottom:0;left:0;right:0;background:#062e21;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
 .swatch{width:38px;height:38px;border-radius:8px;border:2px solid #fff}
 .swatch.sel{outline:3px solid #f5c542}
@@ -317,6 +317,7 @@ refreshInstallBtn();
 <circle cx="112" cy="36" r="2.6" fill="#dc2626" stroke="none"/>
 <path d="M124 34 L134 40 L120 46 M20 90 Q60 84 120 90" stroke-dasharray="4 5"/>
 </svg></div><section id="hr-home" class="card hr-card hidden">
+<div id="hrResumeRace" class="hidden" aria-label="Resume your last race"></div>
 <div id="hr-adminBox"><h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p></div>
 <hr><h2 id="hr-createHead">Start a race</h2>
 <label>Your name <small>Who is asking for this race?</small><input id="hr-creatorName" maxlength="30" placeholder="Your name"></label>
@@ -416,7 +417,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20r';
+const BUILD='build 2026-12-20s';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -539,6 +540,17 @@ function clearLastPool(c){
   try{if(!c||localStorage.getItem('poolLast')===c)localStorage.removeItem('poolLast');}catch(e){}
 }
 /*RESUME-LAST-END*/
+/*HR-RESUME-LAST-START*/
+// Last race this device actually opened — same pick-up-where-you-left-off
+// card as NFL Pool (Theron Dec 20, 2026). Fresh open / switching to the
+// Horserace tab still lands on the race home; the card is one tap back to
+// the board. Dismissing clears only this pointer.
+function lastRaceCode(){try{return localStorage.getItem('hrLast')||'';}catch(e){return '';}}
+function rememberLastRace(c){try{localStorage.setItem('hrLast',c);}catch(e){}}
+function clearLastRace(c){
+  try{if(!c||localStorage.getItem('hrLast')===c)localStorage.removeItem('hrLast');}catch(e){}
+}
+/*HR-RESUME-LAST-END*/
 function genCode(n){return Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');}
 const $=id=>document.getElementById(id);
 const COLORS=['pink','purple','yellow','green','red','blue'];
@@ -1620,7 +1632,7 @@ if('serviceWorker'in navigator){
 }
 
 /* ===== Horserace add-on ===== */
-let hrWatcherSet=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=false,hrRef=null,hrAutoTimer=null,hrLastFlipSeen='';
+let hrWatcherSet=false,hrWasOpen=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=false,hrRef=null,hrAutoTimer=null,hrLastFlipSeen='';
 /* One Horserace admin (Horserace, until he hands it over): the current admin
    approves every new race and runs it. Authority + displayed name follow
    horseraceAdmin/current {uid,name}; the code itself is in
@@ -1795,7 +1807,7 @@ async function hrApproveRace(c){await db.ref('horseraceRaces/'+c+'/meta').update
  toast('✅ Race '+c+' approved');hrNotifyRace(c,'race-approved','🏇 Your race was approved by '+hrAdminName()+' — board is open')}
 async function hrDenyRace(c){if(!confirm('Deny race request '+c+'? It will be deleted.'))return;
  await hrNotifyRace(c,'race-denied','🏇 Your race request was denied by '+hrAdminName()); /* before delete, so server can find the creator */
- await db.ref('horseraceRaces/'+c).remove();toast('Race request '+c+' denied')}
+ await db.ref('horseraceRaces/'+c).remove();clearLastRace(c);toast('Race request '+c+' denied')}
 const HR_SUITS=[{id:'spades',sym:'♠',name:'Spades',cls:'black'},{id:'hearts',sym:'♥',name:'Hearts',cls:'red'},{id:'diamonds',sym:'♦',name:'Diamonds',cls:'red'},{id:'clubs',sym:'♣',name:'Clubs',cls:'black'}];
 const HR_HORSES=[{id:'2',name:'Deuce'},{id:'3',name:'Three'},{id:'4',name:'Four'},{id:'5',name:'Five'},{id:'6',name:'Six'},{id:'7',name:'Seven'},{id:'8',name:'Eight'},{id:'9',name:'Nine'},{id:'10',name:'Ten'},{id:'J',name:'Jack'},{id:'Q',name:'Queen'},{id:'K',name:'King'},{id:'A',name:'Ace'}];
 const HR_RANKS=HR_HORSES.map(h=>h.id);
@@ -1821,7 +1833,39 @@ let hrListRef=null,hrListLoaded=false;
 function hrStartList(){if(hrListRef)return;hrListRef=db.ref('horseraceRaces');hrListRef.on('value',snap=>{hrListLoaded=true;const all=snap.val()||{};
  hrListRows=Object.entries(all).filter(([,r])=>r&&r.meta).sort((a,b)=>(b[1].meta.updated||0)-(a[1].meta.updated||0));
  hrRenderAdminBox();hrRenderRaceList();hrRenderAlert();});}
-function hrRenderRaceList(){const el=$('hr-raceList');if(!el)return;
+function hrRenderResume(){
+ const el=$('hrResumeRace');if(!el)return;
+ const last=lastRaceCode();
+ if(!last){el.classList.add('hidden');el.innerHTML='';return}
+ const row=hrListRows.find(([c])=>c===last);
+ if(hrListLoaded&&!row){clearLastRace(last);el.classList.add('hidden');el.innerHTML='';return}
+ let detail='',role='';
+ if(row){const r=row[1],pend=(r.meta.status||'approved')==='pending';
+  const phase=pend?'⏳ waiting for '+hrAdminName()+' to approve'
+    :(r.state&&r.state.phase)==='finished'?'🏆 finished'
+    :(r.state&&r.state.phase)==='racing'?'🏇 racing':'Board open';
+  detail=phase+' · pot '+hrPotOf(r)+' / 13 tokens';
+  const myName=(r.players&&uid&&r.players[uid]&&r.players[uid].name)||'';
+  role=(hrIsGlobalAdmin()||r.meta.adminUid===uid)?'👑 You\'re admin'
+    :'👀 Player'+(myName?' — '+myName:'');}
+ el.innerHTML='<div class="resume-kicker">↩ Pick up where you left off</div>'+
+  '<button id="hrResumeBtn">↩ Back to race '+esc(last)+
+  (row&&row[1].meta.title?' — '+esc(row[1].meta.title):'')+
+  (detail?'<small>'+esc(detail)+'</small>':'')+
+  (role?'<small>'+esc(role)+'</small>':'')+'</button>'+
+  '<div class="resume-actions">'+
+  '<button id="hrResumeChange">Choose another race ↓</button>'+
+  '<button id="hrResumeDismiss">✕ Not this race</button></div>';
+ el.classList.remove('hidden');
+ $('hrResumeBtn').onclick=()=>hrOpenRace(last);
+ $('hrResumeDismiss').onclick=()=>{
+   clearLastRace(last);el.classList.add('hidden');el.innerHTML='';
+   toast('Resume cleared — pick any race below');};
+ $('hrResumeChange').onclick=()=>{
+   const list=$('hr-raceList');
+   if(list)list.scrollIntoView({behavior:'smooth',block:'start'});};
+}
+function hrRenderRaceList(){hrRenderResume();const el=$('hr-raceList');if(!el)return;
  const rows=hrListRows.filter(([,r])=>{const st=r.meta.status||'approved';
   return st!=='pending'||hrIsGlobalAdmin()||r.meta.requestedBy===uid;});
  el.innerHTML=rows.length?'<h3>Races</h3>'+rows.map(([c,r])=>{const pend=(r.meta.status||'approved')==='pending';
@@ -1855,15 +1899,15 @@ $('hr-createBtn').onclick=async()=>{
            :'📩 Request sent — waiting for '+hrAdminName()+' to approve race '+hrCode)};
 $('hr-joinBtn').onclick=()=>{const c=hrNormCode($('hr-joinCode').value);if(c)hrOpenRace(c)};
 
-function hrOpenRace(c){hrCode=c;hrWatcherSet=false;hrSloganIdx=[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HR_SLOGANS.length;hrStartSlogans();/* keep global list listener: approval pop-up on any screen */
+function hrOpenRace(c){hrCode=c;hrWatcherSet=false;hrWasOpen=false;hrSloganIdx=[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%HR_SLOGANS.length;hrStartSlogans();/* keep global list listener: approval pop-up on any screen */
  $('hr-home').classList.add('hidden');$('hr-race').classList.remove('hidden');
  history.replaceState(null,'','?game=horserace&race='+c);
  if(hrRef)hrRef.off();hrRef=db.ref('horseraceRaces/'+c);
- hrRef.on('value',snap=>{if(!snap.exists()){toast(hrWasPending?'Race request was denied by '+hrAdminName():'No race with code '+c);hrWasPending=false;hrGoHome();return}
-  hrRace=snap.val();hrIsAdmin=!!(hrRace.meta&&hrRace.meta.adminUid===uid);
+ hrRef.on('value',snap=>{if(!snap.exists()){clearLastRace(c);toast(hrWasOpen?'Race '+c+' was deleted by the admin':hrWasPending?'Race request was denied by '+hrAdminName():'No race with code '+c);hrWasPending=false;hrWasOpen=false;hrGoHome();return}
+  hrRace=snap.val();hrWasOpen=true;rememberLastRace(c);hrIsAdmin=!!(hrRace.meta&&hrRace.meta.adminUid===uid);
   if(!hrWatcherSet){hrWatcherSet=true;db.ref('horseraceRaces/'+c+'/watchers/'+uid).set(true).catch(()=>{});}
   hrRender();maybeAskNotify();});}
-function hrGoHome(){if(hrRef)hrRef.off();hrRace=null;hrCode=null;$('hr-race').classList.add('hidden');$('hr-home').classList.remove('hidden');history.replaceState(null,'','?game=horserace');hrStartList()}
+function hrGoHome(){if(hrRef)hrRef.off();hrRace=null;hrCode=null;hrWasOpen=false;$('hr-race').classList.add('hidden');$('hr-home').classList.remove('hidden');history.replaceState(null,'','?game=horserace');hrStartList();hrRenderRaceList()}
 $('hr-homeBtn').onclick=hrGoHome;
 function hrAdminActive(){return (hrIsAdmin||hrIsGlobalAdmin())&&!hrViewAsPlayer}
 function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
@@ -1878,7 +1922,7 @@ function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
    :'<p class="small">Only '+esc(hrAdminName())+' can approve it.</p>')+'</div>';
  if($('hr-approveBtn'))$('hr-approveBtn').onclick=()=>hrApproveRace(hrCode);
  if($('hr-denyBtn'))$('hr-denyBtn').onclick=()=>hrDenyRace(hrCode);
- if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;hrForgetMyPending(hrCode);await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
+ if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;hrForgetMyPending(hrCode);clearLastRace(hrCode);await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
  $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,52-(st.deckIdx||0))+' left':'';
  const fc=$('hr-flipCard');
  if(st.lastCard&&st.lastCard!==hrLastFlipSeen){hrLastFlipSeen=st.lastCard;fc.textContent=st.lastCard;fc.className='playcard hrFlip '+(hrSuitOfCard(st.lastCard)||{}).cls;
@@ -1949,7 +1993,7 @@ $('hr-adminCodeBtn').onclick=()=>{panel('<h3>👑 Admin — '+esc(hrAdminName())
   if(!name)return toast('Type a name');if(v&&v.length<4)return toast('4+ characters');
   await db.ref('horseraceAdmin/current').update({name,updated:Date.now()});
   if(v){await db.ref('horseraceAdmin/secret').set({passCode:v});hrAdminCode=v}$('panel').classList.add('hidden');toast('👑 Admin saved — '+name)}};
-$('hr-deleteBtn').onclick=async()=>{if(!confirm('Delete race '+hrCode+' for everybody?'))return;await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
+$('hr-deleteBtn').onclick=async()=>{if(!confirm('Delete race '+hrCode+' for everybody?'))return;clearLastRace(hrCode);await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
 $('hr-roleBtn').onclick=()=>{if(hrIsAdmin||hrIsGlobalAdmin()){hrViewAsPlayer=!hrViewAsPlayer;hrRender();return}
  panel('<h3>👑 Admin login</h3><p class="small">Current admin: <b>'+esc(hrAdminName())+'</b>. '+esc(hrAdminName())+' gives you the code. Type <b>your</b> name and the code — you become admin, the name shown everywhere becomes yours, and their device stops being admin.</p><label class="field">Your name <small>Only needed if you are taking over as admin</small><input id="passName" placeholder="Your name" maxlength="30"></label><label class="field">Admin code<input id="passIn" placeholder="Admin code"></label><div class="row"><button id="passGo" class="green">Log in as admin</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
  $('passGo').onclick=()=>hrAdminLogin($('passName').value,$('passIn').value)};
