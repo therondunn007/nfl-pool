@@ -404,9 +404,9 @@ if('serviceWorker'in navigator){
 <div class="small" id="hr-raceMeta"></div></div><div class="pot" id="hr-potLbl"></div></div>
 <div id="hr-statusLbl" style="font-weight:900;font-size:20px;text-align:center;margin:8px"></div>
 <div id="hr-pendingBox"></div>
-<div class="flipbox"><div class="playcard deck" id="hr-deckCard">DECK<br><span id="hr-deckLeft"></span></div>
+<div class="flipbox"><div class="playcard deck" id="hr-deckCard">3 DECKS<br><span id="hr-deckLeft"></span></div>
 <div style="font-size:30px">➜</div><div class="playcard" id="hr-flipCard">?</div></div>
-<p style="text-align:center" id="hr-flipLbl" class="small">Cards flip here. The rank moves that horse one step — first horse to 10 wins.</p>
+<p style="text-align:center" id="hr-flipLbl" class="small">Cards flip here, shuffled from 3 decks (156 cards). The rank moves that horse one tier — first horse through 10 tiers wins.</p>
 <div class="track" id="hr-track"></div>
 <div class="row" id="hr-adminRaceBtns">
 <button id="hr-startBtn" class="green">🏁 Start race</button>
@@ -548,7 +548,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20w';
+const BUILD='build 2026-12-21a';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1945,7 +1945,8 @@ async function hrDenyRace(c){if(!confirm('Deny race request '+c+'? It will be de
 const HR_SUITS=[{id:'spades',sym:'♠',name:'Spades',cls:'black'},{id:'hearts',sym:'♥',name:'Hearts',cls:'red'},{id:'diamonds',sym:'♦',name:'Diamonds',cls:'red'},{id:'clubs',sym:'♣',name:'Clubs',cls:'black'}];
 const HR_HORSES=[{id:'2',name:'Deuce'},{id:'3',name:'Three'},{id:'4',name:'Four'},{id:'5',name:'Five'},{id:'6',name:'Six'},{id:'7',name:'Seven'},{id:'8',name:'Eight'},{id:'9',name:'Nine'},{id:'10',name:'Ten'},{id:'J',name:'Jack'},{id:'Q',name:'Queen'},{id:'K',name:'King'},{id:'A',name:'Ace'}];
 const HR_RANKS=HR_HORSES.map(h=>h.id);
-const HR_FINISH=10; /* steps to the finish; deck reshuffles if it runs out (only 4 cards per rank) */
+const HR_FINISH=10; /* tiers to the finish */
+const HR_DECK_COUNT=3,HR_CARDS_PER_DECK=52,HR_DECK_SIZE=HR_DECK_COUNT*HR_CARDS_PER_DECK; /* 3 decks shuffled together: 156 cards, 12 of each rank */
 const HR_WINNER_TOKENS=9,HR_HOUSE_TOKENS=4; /* full 13-token board: winner 9, house 4 */
 function hrHorse(id){return HR_HORSES.find(h=>h.id===id)||{id,name:id}}
 function hrStartPos(){const o={};HR_RANKS.forEach(r=>o[r]=0);return o}
@@ -1957,7 +1958,7 @@ function hrFilledSlots(r){return Object.values(hrSlotsOf(r)).filter(s=>s&&s.name
 function hrPotOf(r){return HR_RANKS.filter(k=>hrSlotsOf(r)[k]&&hrSlotsOf(r)[k].name).length} /* 1 token per horse, 13 max */
 function hrPayoutOf(r){const pot=hrPotOf(r);const winner=Math.min(HR_WINNER_TOKENS,pot);return{winner,house:Math.max(0,pot-winner),pot}}
 function hrWinnersOf(r){if(!r||!r.state||!r.state.winner)return[];const sl=hrSlotsOf(r)[r.state.winner];const pay=hrPayoutOf(r);return sl&&sl.name?[{slot:r.state.winner,name:sl.name,share:pay.winner,house:pay.house}]:[]}
-function hrShuffledDeck(){const d=[];for(const s of HR_SUITS)for(const r of HR_RANKS)d.push(r+s.sym);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function hrShuffledDeck(){const d=[];for(let deck=0;deck<HR_DECK_COUNT;deck++)for(const s of HR_SUITS)for(const r of HR_RANKS)d.push(r+s.sym);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function hrSuitOfCard(card){const sym=String(card).slice(-1);return HR_SUITS.find(s=>s.sym===sym)}
 function hrRankOfCard(card){return String(card).slice(0,-1)}
 /*PURE-START*/
@@ -2057,7 +2058,7 @@ function hrRender(){if(!hrRace)return;const m=hrRace.meta,st=hrRace.state||{};
  if($('hr-approveBtn'))$('hr-approveBtn').onclick=()=>hrApproveRace(hrCode);
  if($('hr-denyBtn'))$('hr-denyBtn').onclick=()=>hrDenyRace(hrCode);
  if($('hr-cancelReqBtn'))$('hr-cancelReqBtn').onclick=async()=>{hrWasPending=false;hrForgetMyPending(hrCode);clearLastRace(hrCode);await db.ref('horseraceRaces/'+hrCode).remove();hrGoHome()};
- $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,52-(st.deckIdx||0))+' left':'';
+ $('hr-deckLeft').textContent=st.phase==='racing'?Math.max(0,((st.deck&&st.deck.length)||HR_DECK_SIZE)-(st.deckIdx||0))+' left':'';
  const fc=$('hr-flipCard');
  if(st.lastCard&&st.lastCard!==hrLastFlipSeen){hrLastFlipSeen=st.lastCard;fc.textContent=st.lastCard;fc.className='playcard hrFlip '+(hrSuitOfCard(st.lastCard)||{}).cls;
   $('hr-flipLbl').textContent=st.lastCard+' — the '+hrHorse(hrRankOfCard(st.lastCard)).name+' horse moves one step';}
@@ -2109,7 +2110,7 @@ $('hr-addPlayerBtn').onclick=async()=>{const name=$('hr-addPlayerIn').value.trim
 $('hr-startBtn').onclick=async()=>{if((hrRace.meta.status||'approved')==='pending')return toast('Waiting for approval first');if(hrPotOf(hrRace)<13&&!confirm('Board is '+hrPotOf(hrRace)+' of 13 horses filled. Start anyway?'))return;
  const deck=hrShuffledDeck();await db.ref('horseraceRaces/'+hrCode+'/state').set({phase:'racing',pos:hrStartPos(),flipped:0,deckIdx:0,lastCard:'',winner:'',deck});hrTouch();hrNotify(null,'🏇 Race started — 13 horses, first to '+HR_FINISH+' wins 9 tokens, '+hrAdminName()+' keeps 4')};
 async function hrFlip(){if(!hrAdminActive()||hrRace.state.phase!=='racing')return;let deck=hrRace.state.deck||hrShuffledDeck();let idx=hrRace.state.deckIdx||0;
- if(idx>=deck.length){deck=hrShuffledDeck();idx=0;toast('🃏 Deck reshuffled — race goes on')}
+ if(idx>=deck.length){deck=hrShuffledDeck();idx=0;toast('🃏 3 decks reshuffled — race goes on')}
  const card=deck[idx];const st=hrApplyFlip({...hrRace.state,deck,deckIdx:idx},card);
  await db.ref('horseraceRaces/'+hrCode+'/state').set(st);hrTouch();
  if(st.winner){hrStopAuto();const w=hrWinnersOf({...hrRace,state:st});hrNotify(null,'🏆 The '+hrHorse(st.winner).name+' horse wins'+(w.length?' — '+w[0].name+' gets '+w[0].share+' tokens, '+hrAdminName()+' keeps '+w[0].house:''))}}
