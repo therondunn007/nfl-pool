@@ -208,7 +208,7 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 <button class="ghost hidden" id="homeBtn" title="Back to the pools list">← Pools</button>
 <button class="ghost hidden" id="shareBtn">Share / QR</button>
 <button class="ghost hidden" id="adminBtn">Admin</button></header>
-<div id="installHelp" class="card hidden" style="margin:8px"><h2>📲 Install Horserace's Boards</h2><div id="installHelpText" style="font-size:17px;line-height:1.55"></div><p id="installStatus" style="font-weight:700"></p><p><button id="installGo" class="hidden">📲 Install now</button> <button id="installCopy" class="ghost" style="background:#e5e7eb;color:#111">🔗 Copy link</button> <button id="installClose" class="ghost" style="background:#e5e7eb;color:#111">Got it</button></p></div>
+<div id="installHelp" class="card hidden" style="margin:8px"><h2>📲 Install Horserace's Boards</h2><div id="installHelpText" style="font-size:17px;line-height:1.55"></div><p id="installStatus" style="font-weight:700"></p><p><button id="installGo" class="hidden">📲 Install now</button> <button id="installFirefox" class="ghost" style="background:#e5e7eb;color:#111">🦊 Open in Firefox</button> <button id="installChrome" class="ghost" style="background:#e5e7eb;color:#111">🌐 Open in Chrome</button> <button id="installCopy" class="ghost" style="background:#e5e7eb;color:#111">🔗 Copy link</button> <button id="installClose" class="ghost" style="background:#e5e7eb;color:#111">Got it</button></p></div>
 <script>/* ===== PWA install ===== */
 let deferredInstall=null;
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
@@ -227,7 +227,7 @@ function installInstructions(){
  switch(browserKind()){
   case 'ios':return 'On iPhone/iPad, install from the browser menu:<br><b>1.</b> Tap the <b>Share</b> button (square with arrow up).<br><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
   case 'samsung':return 'You\'re in <b>Samsung Internet</b> — install from its menu:<br><b>1.</b> Tap the <b>☰ menu</b> at the bottom.<br><b>2.</b> Tap <b>Add page to</b>, then <b>Home screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
-  case 'firefox':return 'You\'re in <b>Firefox</b>. Firefox won\'t let this button install the app by itself — use Firefox\'s own menu:<br><b>1.</b> Tap the <b>⋮ menu</b> in Firefox (next to the address bar).<br><b>2.</b> Tap <b>Install</b> — on some versions it says <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Add / Install</b> to confirm.'+done+'<br><br>No Install item in the menu? Tap <b>Copy link</b> below, paste it into Chrome, and install from there instead.';
+  case 'firefox':return 'You\'re in <b>Firefox</b>. Firefox won\'t let this button install the app by itself — use Firefox\'s own menu:<br><b>1.</b> Tap the <b>⋮ menu</b> in Firefox (next to the address bar).<br><b>2.</b> Tap <b>Add to Home screen</b> — older Firefox calls it <b>Install</b>.<br><b>3.</b> Tap <b>Add</b> to confirm.'+done+'<br><br><b>No Add to Home screen item?</b> Usually Firefox thinks it\'s already installed (deleting the icon doesn\'t always clear that): check your <b>app drawer</b> for Horserace\'s Boards and long-press → <b>Uninstall/Remove</b> the old one, then try again. Also make sure this isn\'t a <b>private tab</b>, reload the page once, and check the menu again. Still nothing? Tap <b>Open in Chrome</b> below and install from there.';
   case 'edge':return 'You\'re in <b>Edge</b> — install from its menu:<br><b>1.</b> Tap the <b>⋯ menu</b> at the bottom.<br><b>2.</b> Tap <b>Add to phone</b> (or <b>Install app</b>).<br><b>3.</b> Tap <b>Install / Add</b>.'+done;
   case 'opera':return 'You\'re in <b>Opera</b> — install from its menu:<br><b>1.</b> Tap the <b>⋮ / Opera menu</b>.<br><b>2.</b> Tap <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Add</b>.'+done;
   case 'chrome':return 'In <b>Chrome</b>:<br><b>1.</b> Tap the <b>⋮ menu</b> (top right).<br><b>2.</b> Tap <b>Install app</b> — if you don\'t see that, tap <b>Add to Home screen</b>.<br><b>3.</b> Tap <b>Install / Add</b>.'+done+'<br><br>Neither item showing? Close this tab, reopen the link in Chrome (not inside another app), wait a few seconds, and try again.';
@@ -267,13 +267,28 @@ async function copyInstallLink(){
  try{await navigator.clipboard.writeText(url);showInstallHelp('🔗 Link copied — paste it into Chrome or Firefox.');}
  catch(e){showInstallHelp('Copy this link into Chrome or Firefox: '+url);}
 }
+function openInBrowser(pkg){const u=location.origin+location.pathname;location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package='+pkg+';end';}
 document.addEventListener('DOMContentLoaded',()=>{refreshInstallBtn();
+ const ff=document.getElementById('installFirefox');if(ff)ff.onclick=()=>openInBrowser('org.mozilla.firefox');
+ const ch=document.getElementById('installChrome');if(ch)ch.onclick=()=>openInBrowser('com.android.chrome');
  const b=document.getElementById('installBtn');if(b)b.onclick=doInstall;
  const g=document.getElementById('installGo');if(g)g.onclick=doInstall;
  const cp=document.getElementById('installCopy');if(cp)cp.onclick=copyInstallLink;
  const c=document.getElementById('installClose');if(c)c.onclick=()=>document.getElementById('installHelp').classList.add('hidden');
 });
 refreshInstallBtn();
+/* Register the service worker EARLY (was at the very bottom of the page):
+   Firefox only offers Add to Home screen once the SW controls the page,
+   and any error above the old spot meant it never registered at all. */
+if('serviceWorker'in navigator){
+ let swReloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(swReloaded)return;swReloaded=true;
+  try{if(sessionStorage.getItem('poolSwReload'))return;
+   sessionStorage.setItem('poolSwReload','1');}catch(e){}
+  location.reload();});
+ navigator.serviceWorker.register('/sw.js').then(reg=>{try{reg.update();}catch(e){}}).catch(()=>{});
+}
 </script>
 
 <div id="home" class="card hidden">
@@ -417,7 +432,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20s';
+const BUILD='build 2026-12-20t';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -1617,19 +1632,6 @@ $('zoomFit').onclick=()=>{
   wrap.scrollLeft=0;toast('Fit to screen — use + to zoom in');
 };
 
-if('serviceWorker'in navigator){
-  // Auto-update: check for a newer app version on every open, and reload
-  // once when a new service worker takes over, so installed phones don't
-  // sit on an old build (missing-button bug, Dec 14 2026).
-  let swReloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(swReloaded)return;swReloaded=true;
-    try{if(sessionStorage.getItem('poolSwReload'))return;
-      sessionStorage.setItem('poolSwReload','1');}catch(e){}
-    location.reload();});
-  navigator.serviceWorker.register('/sw.js')
-    .then(reg=>{try{reg.update();}catch(e){}}).catch(()=>{});
-}
 
 /* ===== Horserace add-on ===== */
 let hrWatcherSet=false,hrWasOpen=false,hrCode=null,hrRace=null,hrIsAdmin=false,hrViewAsPlayer=false,hrRef=null,hrAutoTimer=null,hrLastFlipSeen='';
