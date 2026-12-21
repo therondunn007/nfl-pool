@@ -1676,7 +1676,7 @@ async function pushRegister(){
         const n=(payload&&(payload.notification||payload.data))||{}; /* data-only pushes carry title/body in data */
         toast('🔔 '+(n.title||'Pool updated')+(n.body?' — '+n.body:''));});}
     // No serviceWorkerRegistration: SDK uses its own push scope.
-    const tok=await msg.getToken({vapidKey:PUSH_VAPID_KEY});
+    const tok=await pushAppGetToken(msg);
     if(!tok)throw new Error('no token');
     let saved=null;try{saved=JSON.parse(localStorage.getItem('poolPushToken')||'null');}catch(e){}
     if(!(saved&&saved.token===tok&&saved.uid===uid)){
@@ -2543,4 +2543,63 @@ function switchGame(game,codeArg){
 $('switchNfl').onclick=()=>{if(currentGame!=='nfl')switchGame('nfl');};
 $('switchHr').onclick=()=>{if(currentGame!=='horserace')switchGame('horserace');};
 $('switchNba').onclick=()=>{if(currentGame!=='nba')switchGame('nba');};
-</script></body></html>
+</script>
+<script>
+/* push-open-app-2026-12-21: report standalone-vs-tab to the service
+   worker so a push tap opens the installed app, not a browser tab
+   (browser stays the fallback when no app is installed). Also hands
+   Firebase the app service-worker registration (sw.js, scope /) for
+   getToken instead of its separate push-scope worker, and unsubscribes
+   the old push-scope subscription so a phone never buzzes twice. */
+(function(){
+  window.PUSH_BUILD='2026-12-21-push-app';
+  function standalone(){try{return window.matchMedia('(display-mode: standalone)').matches||
+    window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}
+    catch(e){return false;}}
+  function report(){
+    if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
+    navigator.serviceWorker.ready.then(function(reg){
+      var w=reg.active||navigator.serviceWorker.controller;
+      if(w)w.postMessage({type:'push-routing-client',standalone:standalone()});
+    }).catch(function(){});
+  }
+  function appReg(){
+    if(!('serviceWorker' in navigator)||location.protocol!=='https:')
+      return Promise.reject(new Error('no sw'));
+    return Promise.race([navigator.serviceWorker.ready,
+      new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw timeout'));},3000);})]);
+  }
+  function dropOldPushScope(){
+    if(!('serviceWorker' in navigator))return Promise.resolve();
+    return navigator.serviceWorker.getRegistration('/firebase-cloud-messaging-push-scope')
+      .then(function(r){return r?r.pushManager.getSubscription():null;})
+      .then(function(s){return s?s.unsubscribe():null;}).catch(function(){});
+  }
+  window.pushAppGetToken=function(msg){
+    var opts={};
+    if(typeof PUSH_VAPID_KEY!=='undefined'&&PUSH_VAPID_KEY)opts.vapidKey=PUSH_VAPID_KEY;
+    return appReg().then(function(reg){
+      var o={serviceWorkerRegistration:reg};
+      if(opts.vapidKey)o.vapidKey=opts.vapidKey;
+      return msg.getToken(o);
+    }).then(function(tok){
+      return dropOldPushScope().then(function(){return tok;});
+    }).catch(function(){return msg.getToken(opts);});
+  };
+  window.pushAppDeleteToken=function(msg){
+    var jobs=[];
+    try{if(msg&&typeof msg.deleteToken==='function')
+      jobs.push(Promise.resolve(msg.deleteToken()).catch(function(){}));}catch(e){}
+    jobs.push(appReg().then(function(reg){return reg.pushManager.getSubscription();})
+      .then(function(s){return s?s.unsubscribe():null;}).catch(function(){}));
+    jobs.push(dropOldPushScope());
+    return Promise.all(jobs);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',report);
+  else report();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)report();});
+  if('serviceWorker' in navigator&&navigator.serviceWorker.addEventListener)
+    navigator.serviceWorker.addEventListener('controllerchange',report);
+})();
+</script>
+</body></html>
