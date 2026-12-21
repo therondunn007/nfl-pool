@@ -52,5 +52,11 @@
       "auto"
     ]
   },
-  "handle_links": "preferred"
+  "handle_links": "preferred",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://nfl-pool-wine.vercel.app/manifest.webmanifest"
+    }
+  ]
 }
