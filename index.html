@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Horserace's Boards — NFL Pool + Horserace</title><meta name="application-name" content="Horserace's Boards"><meta name="apple-mobile-web-app-title" content="Horserace's Boards"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Horserace's Boards — NFL Pool + Horserace + NBA Squares</title><meta name="application-name" content="Horserace's Boards"><meta name="apple-mobile-web-app-title" content="Horserace's Boards"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b3d2e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:system-ui,sans-serif;background:#0b3d2e;color:#fff;display:flex;flex-direction:column;height:100dvh}
@@ -46,8 +46,8 @@ td.cell{font-weight:800;font-size:calc(18px*var(--z));user-select:none}
 #notifyCardBtn:disabled{opacity:.55;cursor:wait}
 #myPushBar{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:0 12px 8px;font-size:13px}
 #myPushBtn{display:block;width:100%;flex:none;min-height:44px;padding:9px 10px;border-radius:9px;font-size:14px;white-space:normal;line-height:1.25}
-#homePushBtn,#hr-myPushBtn,#hr-myPushBtn2{display:block;width:100%;min-height:44px;white-space:normal;line-height:1.25}
-#homePushLbl,#hr-myPushLbl{display:block;margin-top:6px;line-height:1.3;overflow-wrap:anywhere}
+#homePushBtn,#hr-myPushBtn,#hr-myPushBtn2,#nba-myPushBtn,#nba-myPushBtn2{display:block;width:100%;min-height:44px;white-space:normal;line-height:1.25}
+#homePushLbl,#hr-myPushLbl,#nba-myPushLbl{display:block;margin-top:6px;line-height:1.3;overflow-wrap:anywhere}
 button.push-on{background:#16a34a!important;color:#fff!important;border:2px solid #86efac!important}
 button.push-off{background:#dc2626!important;color:#fff!important;border:2px solid #fca5a5!important}
 button.push-busy{background:#f5c542!important;color:#111!important;border:2px solid #fde68a!important}
@@ -171,9 +171,9 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 #hr-raceTitle{margin:0}
 @media(max-width:560px){#hrView .slots{grid-template-columns:repeat(2,1fr)}#hrView .horse{font-size:20px}#hrView .playcard{width:76px;height:108px}}
 
-#switchHr,#switchNfl{position:relative}
-#hrBadge,#nflBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
-#hrBadge.on,#nflBadge.on{display:block}
+#switchHr,#switchNfl,#switchNba{position:relative}
+#hrBadge,#nflBadge,#nbaBadge{display:none;position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;animation:hrPulse 1s infinite}
+#hrBadge.on,#nflBadge.on,#nbaBadge.on{display:block}
 #poolPendingBar{flex:none;margin:0 12px 8px;background:#fef9c3;color:#111;border:3px solid #f59e0b;border-radius:14px;padding:12px;text-align:center;font-size:16px}
 #poolPendingBar .row{justify-content:center}
 #poolPendingBar button.green{background:#16a34a;color:#fff}
@@ -188,7 +188,7 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 #hrAlertCard button.green{background:#16a34a;color:#fff}
 #hrAlertCard button.red{background:#dc2626;color:#fff}
 @keyframes hrPulse{0%,100%{box-shadow:0 18px 60px #000c}50%{box-shadow:0 0 0 8px #dc262688,0 18px 60px #000c}}
-@media (prefers-reduced-motion:reduce){#hrAlertCard,#hrBadge,#nflBadge{animation:none}}
+@media (prefers-reduced-motion:reduce){#hrAlertCard,#hrBadge,#nflBadge,#nbaBadge{animation:none}}
 #hrDoodle{background:#fefce8;color:#1c1917;border:2px solid #a8a29e;border-radius:6px;padding:10px 12px;margin:0 0 12px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(#0000 0 27px,#93c5fd55 27px 28px);font-family:"Comic Sans MS","Segoe Print",cursive;transform:rotate(-.4deg)}
 #hrDoodle .live{font-weight:900;letter-spacing:.06em;font-size:13px}
 #hrDoodle .big{font-size:27px;max-width:62%;font-weight:900;color:#16a34a;-webkit-text-stroke:1px #14532d;letter-spacing:1px;line-height:1.05}
@@ -196,9 +196,61 @@ td.team,th.team{position:static;width:clamp(86px,calc(92px*var(--z)),138px);min-
 #hrDoodle .sub2{font-size:13px}
 #hrDoodle svg{position:absolute;right:4px;bottom:0;width:118px;height:86px;opacity:.9}
 #hrDoodle .buck{position:absolute;right:8px;top:26px;font-size:17px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
+
+/* NBA Squares add-on (scoped) — third board beside NFL Pool + Horserace */
+#nbaView{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.nba-wrap{max-width:980px;margin:auto;padding:12px}
+.nba-card{max-width:none;margin:12px 0}
+#nbaView .pot{font-size:24px;font-weight:900;color:#b45309;text-align:right}
+#nbaView label{display:block;margin:10px 0;line-height:1.3;overflow-wrap:anywhere}
+#nbaView label small{display:block;font-weight:400;opacity:.75;margin-top:2px}
+#nbaView input,#nbaView select{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px;margin:5px 0}
+#nbaView .small{font-size:13px;opacity:.85}
+#nbaView .player{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #e5e7eb;padding:8px 0;flex-wrap:wrap}
+#nbaView .pill{border-radius:999px;padding:4px 10px;font-weight:800}
+#nbaView .pill.paid{background:#bbf7d0}#nbaView .pill.unpaid{background:#fecaca}
+#nbaView button.green{background:#22c55e}#nbaView button.red{background:#ef4444;color:#fff}
+#nbaView button.ghost{background:#e5e7eb;color:#111;border:0}
+#nba-myPushBtn,#nba-myPushBtn2{display:block;width:100%;min-height:44px;white-space:normal;line-height:1.25}
+#nba-myPushLbl{display:block;margin-top:6px;line-height:1.3;overflow-wrap:anywhere}
+#nba-notifyBtn{width:100%;min-height:54px;padding:10px 14px;border-radius:12px;font-size:17px}
+#nba-notifyBtn small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
+#nba-notifyBtn.nbaNotify-on{background:#16a34a;color:#fff;border:2px solid #86efac}
+#nba-notifyBtn.nbaNotify-off{background:#dc2626;color:#fff;border:2px solid #fca5a5}
+#nbaResumeBoard{border:3px solid #f5c542;background:#14532d;color:#fff;border-radius:14px;padding:12px;margin:0 0 14px;box-shadow:0 4px 14px #0003}
+#nbaResumeBoard .resume-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
+#nbaResumeBtn{display:block;width:100%;min-height:68px;margin:8px 0 4px;padding:12px 14px;border-radius:12px;background:#f5c542;color:#111;text-align:left;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+#nbaResumeBtn small{display:block;margin-top:4px;font-size:13px;font-weight:600;opacity:.85}
+#nbaResumeBoard .resume-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#nbaResumeBoard .resume-actions button{flex:1 1 130px;background:transparent;color:#fff;border:1px solid #ffffff88;padding:8px 10px}
+#nbaDoodle{background:#fefce8;color:#1c1917;border:2px solid #a8a29e;border-radius:6px;padding:10px 12px;margin:0 0 12px;position:relative;overflow:hidden;background-image:repeating-linear-gradient(#0000 0 27px,#93c5fd55 27px 28px);font-family:"Comic Sans MS","Segoe Print",cursive;transform:rotate(.35deg)}
+#nbaDoodle .live{font-weight:900;letter-spacing:.06em;font-size:13px}
+#nbaDoodle .big{font-size:27px;max-width:62%;font-weight:900;color:#1d4ed8;-webkit-text-stroke:1px #1e3a8a;letter-spacing:1px;line-height:1.05}
+#nbaDoodle .slogan{font-size:19px;font-weight:700;transition:opacity .5s;min-height:26px;max-width:72%}
+#nbaDoodle .sub2{font-size:13px;max-width:72%}
+#nbaDoodle svg{position:absolute;right:4px;bottom:0;width:104px;height:104px;opacity:.95}
+#nbaDoodle .luck{position:absolute;right:8px;top:24px;font-size:16px;text-align:right;font-weight:900;color:#dc2626;transform:rotate(6deg)}
+#nba-legend span{display:inline-block;padding:3px 8px;border-radius:8px;margin:2px;color:#111}
+#nba-gridWrap{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:3px solid #65a30d;border-radius:10px;background:#fff;touch-action:pan-x pan-y}
+#nba-grid{border-collapse:collapse;min-width:0;width:auto;background:#fff;color:#111}
+#nba-grid th,#nba-grid td{border:1px solid #94a3b8;text-align:center;vertical-align:middle;padding:2px;writing-mode:horizontal-tb;transform:none;position:static;overflow:hidden}
+#nba-grid th{background:#dbeafe;font-weight:900;height:auto}
+#nba-grid th.corner{background:#fef9c3;font-size:11px;line-height:1.1}
+#nba-grid td.sq{cursor:pointer;background:#f8fafc;font-weight:700;line-height:1.1;overflow-wrap:anywhere;word-break:break-word}
+#nba-grid td.sq.filled{background:#fef9c3}
+#nba-grid td.sq.paid{background:#bbf7d0}
+#nba-grid td.sq.unpaid{background:#fecaca}
+#nba-grid td.sq.win{outline:4px solid #f59e0b;outline-offset:-4px;background:#fde68a!important}
+#nba-grid td.sq .qwin{display:block;font-size:11px;font-weight:900;color:#92400e}
+#nba-zoomCtl{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+#nba-zoomCtl button{padding:7px 10px}
+#nba-quarters .qrow{display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:end;margin:8px 0}
+#nba-quarters .qrow b{font-size:18px;padding-bottom:14px}
+#nba-winners .winrow{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #e5e7eb;padding:8px 0;flex-wrap:wrap}
+@media(max-width:560px){#nbaDoodle .big{font-size:23px}#nbaDoodle svg{width:82px;height:82px}#nbaView .pot{font-size:20px}}
 </style></head><body>
 <header><div><div class="brand">🏇 Horserace's Boards</div><h1 id="title">🏈 NFL Pool</h1><div class="sub" id="subtitle"></div></div>
-<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button></span><span style="flex:1"></span><button id="installBtn" style="background:#22c55e;color:#fff;font-size:16px;padding:11px 16px">📲 Install app</button><span id="role" class="sub"></span>
+<span id="gameSwitch" role="tablist" aria-label="Choose game"><button id="switchNfl" class="sel">🏈 NFL Pool<span id="nflBadge" aria-label="pool requests waiting"></span></button><button id="switchHr">🏇 Horserace<span id="hrBadge" aria-label="race requests waiting"></span></button><button id="switchNba">🏀 NBA Squares<span id="nbaBadge" aria-label="board requests waiting"></span></button></span><span style="flex:1"></span><button id="installBtn" style="background:#22c55e;color:#fff;font-size:16px;padding:11px 16px">📲 Install app</button><span id="role" class="sub"></span>
 <button class="ghost hidden" id="myNameBtn">✏️ My name</button>
 <span id="zoomCtl" class="hidden" style="display:inline-flex;gap:4px;align-items:center">
 <button class="ghost" id="zoomOut" aria-label="Zoom out">−</button>
@@ -383,6 +435,70 @@ if('serviceWorker'in navigator){
 <button id="hr-roleBtn" class="ghost"></button></p>
 <p><button id="hr-myPushBtn2" class="ghost">Enable notifications</button></p>
 </div></section></div></div>
+<div id="nbaView" class="hidden"><div class="nba-wrap"><div id="nbaDoodle" aria-label="Hand-drawn NBA Squares board art">
+<div class="live">20-TOKEN NBA SQUARES! · SQUARE BOARD</div>
+<div class="big">NBA SQUARES!</div><div class="luck">Try your LUCK<br>for just<br>1 TOKEN!</div>
+<div class="slogan" id="nbaSlogan">Scared money don’t make money!</div>
+<div class="sub2">4 squares = 1 token · each quarter pays 5 tokens · 20 tokens paid out in all</div>
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#f59e0b" stroke="#991b1b" stroke-width="3"/><path d="M8 60 H112 M60 8 V112 M24 22 Q52 60 24 98 M96 22 Q68 60 96 98" fill="none" stroke="#991b1b" stroke-width="3"/></svg>
+</div><section id="nba-home" class="card nba-card hidden">
+<div id="nbaResumeBoard" class="hidden" aria-label="Resume your last NBA Squares board"></div>
+<div id="nba-adminBox"><h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p></div>
+<hr><h2 id="nba-createHead">Start a board</h2>
+<label>Your name <small>Who is asking for this board?</small><input id="nba-creatorName" maxlength="30" placeholder="Your name"></label>
+<label>Board name<input id="nba-titleIn" value="NBA SQUARES" maxlength="40"></label>
+<label>Team across the top <small>Their score picks the column (last digit)</small><input id="nba-topTeamIn" maxlength="30" placeholder="e.g. Lakers"></label>
+<label>Team down the side <small>Their score picks the row (last digit)</small><input id="nba-sideTeamIn" maxlength="30" placeholder="e.g. Celtics"></label>
+<p class="small" id="nba-createNote"></p>
+<p class="small"><b>10 × 10 = 100 squares.</b> <b>4 squares = 1 token</b>, so a full board is <b>25 tokens</b>. Each quarter pays <b>5 tokens</b> — 1st, 2nd, 3rd and 4th — <b>20 tokens paid out in all</b>, and the admin keeps <b>5 tokens</b> for running it. Numbers are printed on the board just like the paper sheet: <b>1 2 3 4 5 6 7 8 9 0</b> across the top, <b>0 9 8 7 6 5 4 3 2 1</b> down the side. No dollar signs — tokens only.</p>
+<button id="nba-createBtn" style="width:100%">Create board</button>
+<hr><h2>Join a board</h2>
+<label>Board code<input id="nba-joinCode" maxlength="6" style="text-transform:uppercase"></label>
+<div class="row"><button id="nba-joinBtn" class="green">Continue as player</button></div>
+<div id="nba-boardList"></div>
+<p><button id="nba-myPushBtn" class="ghost">Enable notifications</button> <span id="nba-myPushLbl" class="small"></span></p>
+</section>
+
+<section id="nba-board" class="hidden">
+<div class="card nba-card"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 id="nba-boardTitle" style="margin:0"></h2>
+<div class="small" id="nba-boardMeta"></div></div><div class="pot" id="nba-potLbl"></div></div>
+<div id="nba-statusLbl" style="font-weight:900;font-size:20px;text-align:center;margin:8px"></div>
+<div id="nba-pendingBox"></div>
+<p class="small" id="nba-gridHelp"></p>
+<div id="nba-legend"><span style="background:#bbf7d0">paid</span><span style="background:#fecaca">not paid</span><span style="background:#fef9c3">filled</span><span style="background:#fde68a">quarter winner</span></div>
+<div class="row" style="align-items:center"><span id="nba-zoomCtl">
+<button class="ghost" id="nba-zoomOut" aria-label="Zoom out">−</button>
+<button class="ghost" id="nba-zoomPct" title="Reset zoom">100%</button>
+<button class="ghost" id="nba-zoomIn" aria-label="Zoom in">+</button>
+<button class="ghost" id="nba-zoomFit">Fit</button></span>
+<span class="small">Zoom is buttons / Fit only.</span></div>
+<div id="nba-gridWrap"><table id="nba-grid" aria-label="NBA Squares 10 by 10 board"></table></div>
+<div id="nba-adminBoardBtns" class="row">
+<button id="nba-newBoardBtn" class="ghost">🆕 New board</button>
+<button id="nba-teamsBtn" class="ghost">🏀 Teams / board name</button></div>
+<button id="nba-notifyBtn" style="width:100%;margin-top:8px"></button>
+</div>
+
+<div class="card nba-card"><h2>Quarter scores &amp; winners</h2>
+<p class="small" id="nba-scoreHelp"></p>
+<div id="nba-quarters"></div>
+<div id="nba-winners"></div></div>
+
+<div class="card nba-card"><h2>Players</h2><div id="nba-players"></div>
+<div id="nba-joinNameBox"><label>Your name<input id="nba-myName" maxlength="30" placeholder="Name on the board"></label>
+<button id="nba-saveNameBtn" class="green" style="width:100%">Put my name on the board</button>
+<p class="small">Putting your name here tells the admin you are in — the admin puts names on squares and marks paid.</p></div>
+<div id="nba-adminTools" class="hidden"><hr><h3 id="nba-adminToolsHead">Admin</h3>
+<label>Add player<input id="nba-addPlayerIn" maxlength="30"></label>
+<button id="nba-addPlayerBtn">Add player</button>
+<p class="small">Tap any square to put a player on it, mark paid / not paid, change the name, or clear it. 4 squares = 1 token.</p>
+<div class="row"><button id="nba-shareBtn" class="ghost">📋 Copy share link</button>
+<button id="nba-adminCodeBtn" class="ghost">Admin name / code / transfer</button>
+<button id="nba-deleteBtn" class="red">Delete board</button></div></div>
+<p><button id="nba-homeBtn" class="ghost">← All boards</button>
+<button id="nba-roleBtn" class="ghost"></button></p>
+<p><button id="nba-myPushBtn2" class="ghost">Enable notifications</button></p>
+</div></section></div></div>
 <div id="poolPendingBar" class="hidden"></div>
 <div id="notifyBar" class="hidden">
 <button id="notifyCardBtn" class="notify-off" aria-pressed="false">❌ Notifications OFF — tap when card is ready</button>
@@ -432,7 +548,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db=firebase.database(); let uid=null,code=null,pool=null,isAdmin=false,hlColor=null;
 /* Visible build stamp: if a phone doesn't show this in the subtitle, it is
    running an older cached/deploy version — close and reopen the app. */
-const BUILD='build 2026-12-20t';
+const BUILD='build 2026-12-20u';
 /* Push start toggle (Theron): admin turns notifications on only when the
    card is ready, so setup edits don't buzz everybody. meta.notifyEnabled:
    false = off; true or missing (pools from before this) = on, so existing
@@ -577,7 +693,7 @@ function init(){
   const q=new URLSearchParams(location.search);
   /* Horserace approval alerts are global: listen from first open, on the
      NFL screen too, so a race request can never sit unseen in a list. */
-  hrListenAdmin();hrStartList();startPoolList(); /* pool approval alerts are global too */
+  hrListenAdmin();hrStartList();startPoolList();nbaStartList(); /* pool + board approval alerts are global too */
   // Fresh open lands on the main home screen (pools list + create/join) —
   // never auto-reopens the last pool (Theron Dec 14, 2026). Home instead
   // shows a big one-tap resume card for the last pool this device opened.
@@ -587,6 +703,7 @@ function init(){
   $('adminCodeIn').value=genCode(6);
   $('weekEndIn').value=toLocalInput(defaultWeekEnd());
   if(q.get('game')==='horserace'||q.get('race')){switchGame('horserace',(q.get('race')||'').toUpperCase()||null);return;}
+  if(q.get('game')==='nba'||q.get('board')){switchGame('nba',(q.get('board')||'').toUpperCase()||null);return;}
   if(code) openPool(code);
   else {try{localStorage.removeItem('poolCode');}catch(e){}
     $('home').classList.remove('hidden');$('subtitle').textContent=BUILD;startPoolList();maybeAskNotify();}
@@ -1543,9 +1660,10 @@ function renderMyPush(){
   else if(pushRegState==='working'){lbl='⏳ Registering this phone…';cls='push-busy';dis=true;}
   else if(pushRegState==='error'){lbl='❌ Registration failed — tap to retry';cls='push-off';}
   else{lbl='❌ Enable notifications';cls='push-off';}
-  ['myPushBtn','hr-myPushBtn','hr-myPushBtn2','homePushBtn'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
+  ['myPushBtn','hr-myPushBtn','hr-myPushBtn2','homePushBtn','nba-myPushBtn','nba-myPushBtn2'].forEach(id=>{const x=$(id);if(x){x.textContent=lbl;
     x.className=cls;x.disabled=dis;}});
   const hl=$('hr-myPushLbl');if(hl)hl.textContent=(pushRegState==='on'||cached)&&perm!=='denied'?'Race approvals and race updates will buzz this phone, even closed.':'';
+  const nl=$('nba-myPushLbl');if(nl)nl.textContent=(pushRegState==='on'||cached)&&perm!=='denied'?'Board approvals and board updates will buzz this phone, even closed.':'';
 }
 async function pushRegister(){
   if(pushRegBusy||!uid||!('Notification'in window)||!('serviceWorker'in navigator))return false;
@@ -1600,7 +1718,9 @@ function maybeAskNotify(){
   if(!$('hrAlert').classList.contains('hidden'))return; // approval pop-up first; retried when it clears
   if(!$('panel').classList.contains('hidden'))return; // never cover an open panel
   const hr=!$('hrView').classList.contains('hidden');
-  panel(hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when a race needs your approval, the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
+  const nba=!$('nbaView').classList.contains('hidden');
+  panel(nba?'<h3>🔔 Board updates</h3><p>Get a phone notification when an NBA Squares board needs your approval, the board is ready, and quarter winners are in — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
+          :hr?'<h3>🔔 Race updates</h3><p>Get a phone notification when a race needs your approval, the board is ready, the race starts, and somebody wins — even with the app closed.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>'
           :'<h3>🔔 Pool updates</h3><p>Get a phone notification when a pool needs your approval, your pool is approved, and when the admin changes the grid — even with the app closed. Tapping it opens the pool.</p><div class="row"><button id="nYes">Turn on</button><button class="ghost" id="nNo">Not now</button></div>');
   $('nNo').onclick=()=>{localStorage.setItem('poolNotifyAsked','1');$('panel').classList.add('hidden');renderMyPush();};
   $('nYes').onclick=async()=>{$('panel').classList.add('hidden');pushEnable();};
@@ -1665,7 +1785,7 @@ function hrListenAdmin(){if(hrAdminRef)return;hrAdminRef=db.ref('horseraceAdmin/
       db.ref('horseraceAdmin/current/claimCode').remove().catch(()=>{});
     sweepPoolSecrets();
   }
-  hrRenderAdminBox();hrRenderRaceList();poolRenderAdminBox();hrRenderAlert();if(hrRace)hrRender();});}
+  hrRenderAdminBox();hrRenderRaceList();poolRenderAdminBox();nbaRenderAdminBox();nbaRenderBoardList();hrRenderAlert();if(hrRace)hrRender();if(nbaBoard)nbaRender();});}
 
 /* ===== Super-obvious approval alerts (Theron Dec 19) =====
    Admin: a pending race request pops up over ANY screen (NFL Pool too),
@@ -1688,14 +1808,16 @@ function hrAlertNoise(){try{if(navigator.vibrate)navigator.vibrate([250,120,250,
    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.22+.2);
    o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*.22);o.stop(ctx.currentTime+i*.22+.21);});}catch(e){}}
 function hrRenderAlert(){
- const box=$('hrAlert'),card=$('hrAlertCard'),badge=$('hrBadge'),nbadge=$('nflBadge');if(!box||!card)return;
+ const box=$('hrAlert'),card=$('hrAlertCard'),badge=$('hrBadge'),nbadge=$('nflBadge'),bbadge=$('nbaBadge');if(!box||!card)return;
  /* Admin queue: pending races AND pools together, oldest first. */
  const queue=hrIsGlobalAdmin()?[
    ...hrPendingRaces().map(([c,r])=>({kind:'race',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0})),
-   ...poolPendingPools().map(([c,r])=>({kind:'pool',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0}))
+   ...poolPendingPools().map(([c,r])=>({kind:'pool',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0})),
+   ...nbaPendingBoards().map(([c,r])=>({kind:'board',code:c,meta:r.meta,at:r.meta.created||r.meta.updated||0}))
   ].sort((a,b)=>a.at-b.at):[];
  const raceCount=queue.filter(q=>q.kind==='race').length;
  const poolCount=queue.filter(q=>q.kind==='pool').length;
+ const boardCount=queue.filter(q=>q.kind==='board').length;
  /* Creator-side news: my pending race/pool approved, or gone (= denied). */
  let news=null;
  if(uid&&!hrIsGlobalAdmin()){
@@ -1708,10 +1830,16 @@ function hrRenderAlert(){
    for(const c of Object.keys(mineP)){
     const row=poolRows.find(([k])=>k===c);
     if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'pool',result:'approved',code:c,title:row[1].meta.week||mineP[c].title};break}
-    if(!row&&poolListLoaded){news={kind:'pool',result:'denied',code:c,title:mineP[c].title};break}}}}
+    if(!row&&poolListLoaded){news={kind:'pool',result:'denied',code:c,title:mineP[c].title};break}}}
+  if(!news){const mineB=nbaMyPending();
+   for(const c of Object.keys(mineB)){
+    const row=nbaListRows.find(([k])=>k===c);
+    if(row&&(row[1].meta.status||'approved')!=='pending'){news={kind:'board',result:'approved',code:c,title:row[1].meta.title||mineB[c].title};break}
+    if(!row&&nbaListLoaded){news={kind:'board',result:'denied',code:c,title:mineB[c].title};break}}}}
  const count=queue.length;
  if(badge){badge.textContent=raceCount||'';badge.classList.toggle('on',raceCount>0)}
  if(nbadge){nbadge.textContent=poolCount||'';nbadge.classList.toggle('on',poolCount>0)}
+ if(bbadge){bbadge.textContent=boardCount||'';bbadge.classList.toggle('on',boardCount>0)}
  document.title=(count?'('+count+') ':'')+"Horserace's Boards";
  try{if(navigator.setAppBadge){if(count)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}}catch(e){}
  let key='',html='';
@@ -1719,6 +1847,9 @@ function hrRenderAlert(){
   html=q.kind==='race'
    ?'<div style="font-size:44px">🏇🔔</div><h2>Race approval needed!</h2>'+
     '<p><b>'+esc(r.requestedByName||'Somebody')+'</b> asked to start race <b>'+esc(r.title||'HORSERACE')+'</b> ('+q.code+').</p>'
+   :q.kind==='board'
+   ?'<div style="font-size:44px">🏀🔔</div><h2>Board approval needed!</h2>'+
+    '<p><b>'+esc(r.requestedByName||'Somebody')+'</b> asked to start an NBA Squares board — <b>'+esc(r.title||'NBA SQUARES')+'</b>'+([r.topTeam,r.sideTeam].filter(Boolean).length?' ('+esc([r.topTeam,r.sideTeam].filter(Boolean).join(' vs '))+')':'')+' ('+q.code+').</p>'
    :'<div style="font-size:44px">🏈🔔</div><h2>Pool approval needed!</h2>'+
     '<p><b>'+esc(r.requestedByName||'Somebody')+'</b> asked to start a pool — <b>'+esc(r.week||'NFL POOL')+'</b>'+(r.buyin?', '+esc(buyinLabel(r.buyin)):'')+' ('+q.code+').</p>';
   html+='<p>It does not go live until you approve it.</p>'+
@@ -1726,7 +1857,7 @@ function hrRenderAlert(){
   '<div class="hrAlertBtns"><button class="green" id="hrAlertApprove">✅ Approve</button>'+
   '<button class="red" id="hrAlertDeny">✕ Deny</button></div>';}
  else if(news){key='news:'+news.kind+':'+news.result+':'+news.code;
-  const icon=news.kind==='race'?'🏇':'🏈',what=news.kind==='race'?'race':'pool';
+  const icon=news.kind==='race'?'🏇':news.kind==='board'?'🏀':'🏈',what=news.kind==='race'?'race':news.kind==='board'?'board':'pool';
   html=news.result==='approved'
    ?'<div style="font-size:44px">'+icon+'✅</div><h2>Your '+what+' was approved!</h2><p><b>'+esc(hrAdminName())+'</b> approved <b>'+esc(news.title)+'</b> ('+news.code+') — '+(news.kind==='race'?'the board is open':'you are its admin, the card is open')+'.</p>'+
     '<div class="hrAlertBtns"><button class="green" id="hrAlertOpen">'+icon+' Open my '+what+'</button><button id="hrAlertGot">Got it</button></div>'
@@ -1742,11 +1873,12 @@ function hrRenderAlert(){
   /* Keep nagging every 30s while it sits unanswered — super obvious. */
   hrAlertRepeat=setInterval(()=>{if(!$('hrAlert').classList.contains('hidden'))hrAlertNoise()},30000);
   const ap=$('hrAlertApprove'),dn=$('hrAlertDeny'),op=$('hrAlertOpen'),got=$('hrAlertGot');
-  if(ap)ap.onclick=()=>queue[0].kind==='race'?hrApproveRace(queue[0].code):poolApprove(queue[0].code);
-  if(dn)dn.onclick=()=>queue[0].kind==='race'?hrDenyRace(queue[0].code):poolDeny(queue[0].code);
+  if(ap)ap.onclick=()=>queue[0].kind==='race'?hrApproveRace(queue[0].code):queue[0].kind==='board'?nbaApproveBoard(queue[0].code):poolApprove(queue[0].code);
+  if(dn)dn.onclick=()=>queue[0].kind==='race'?hrDenyRace(queue[0].code):queue[0].kind==='board'?nbaDenyBoard(queue[0].code):poolDeny(queue[0].code);
   if(op)op.onclick=()=>{if(news.kind==='race'){hrForgetMyPending(news.code);hrRenderAlert();switchGame('horserace',news.code)}
+    else if(news.kind==='board'){nbaForgetMyPending(news.code);hrRenderAlert();switchGame('nba',news.code)}
     else{poolForgetMyPending(news.code);hrRenderAlert();if(currentGame!=='nfl')switchGame('nfl');openPool(news.code)}};
-  if(got)got.onclick=()=>{if(news.kind==='race')hrForgetMyPending(news.code);else poolForgetMyPending(news.code);hrRenderAlert()};}
+  if(got)got.onclick=()=>{if(news.kind==='race')hrForgetMyPending(news.code);else if(news.kind==='board')nbaForgetMyPending(news.code);else poolForgetMyPending(news.code);hrRenderAlert()};}
 }
 function hrRenderAdminBox(){const box=$('hr-adminBox');if(!box)return;
  const head=$('hr-createHead'),note=$('hr-createNote'),btn=$('hr-createBtn');
@@ -2016,24 +2148,391 @@ function hrInit(raceCode){hrStartSlogans();hrListenAdmin();
  if(raceCode)hrOpenRace(raceCode);else{$('hr-home').classList.remove('hidden');$('hr-race').classList.add('hidden');hrStartList();maybeAskNotify();}}
 function hrHide(){if(hrRef){hrRef.off();hrRef=null;}hrStopAuto&&hrStopAuto();/* admin+race-list listeners stay on: approval pop-up works on the NFL screen too */}
 
-/* Game switcher: NFL Pool <-> Horserace, same app/link. Players opening a
-   ?game=horserace&race=CODE link land straight in Horserace; ?pool=CODE
-   stays NFL Pool exactly as before. */
+
+/* ===== NBA Squares add-on =====
+   Third board in Horserace's Boards, beside NFL Pool + Horserace, from
+   Horserace's hand-drawn sheet (photo Dec 20, 2026): 10x10 squares,
+   columns 1-9,0 across the top, rows 0,9-1 down the side, 4 squares =
+   1 token (full board 25 tokens), each quarter pays 5 tokens, 20 paid
+   out in all, admin keeps 5. Tokens only, no dollar signs.
+   Same global admin as the other boards (horseraceAdmin/current):
+   creating a board needs their approval (persistent pop-up on any
+   screen, badge, push; creator approved/denied pop-up), admin role
+   transferable with the displayed name following the current admin.
+   Player flow admin-managed like Horserace: name on the board = you're
+   in, admin assigns squares + marks paid. */
+let nbaCode=null,nbaBoard=null,nbaIsAdmin=false,nbaViewAsPlayer=false,nbaRef=null,nbaWatcherSet=false,nbaWasOpen=false,nbaWasPending=false;
+let nbaListRef=null,nbaListLoaded=false,nbaListRows=[];
+const NBA_COLS=[1,2,3,4,5,6,7,8,9,0]; /* across the top, as drawn */
+const NBA_ROWS=[0,9,8,7,6,5,4,3,2,1]; /* down the side, as drawn */
+const NBA_SQUARES_PER_TOKEN=4,NBA_QUARTER_TOKENS=5,NBA_TOTAL_PAYOUT=20,NBA_HOUSE_TOKENS=5,NBA_FULL_TOKENS=25;
+const NBA_QUARTERS=[{id:'q1',label:'1st'},{id:'q2',label:'2nd'},{id:'q3',label:'3rd'},{id:'q4',label:'4th'}];
+/*NBA-PURE-START*/
+function nbaLastDigit(score){const n=parseInt(score,10);if(isNaN(n)||n<0)return null;return n%10}
+function nbaWinnerCell(topScore,sideScore){
+ const col=nbaLastDigit(topScore),row=nbaLastDigit(sideScore);
+ if(col===null||row===null)return null;
+ return{col,row,key:row+'_'+col};}
+function nbaTokensForSquares(count){return Math.ceil(Math.max(0,count||0)/NBA_SQUARES_PER_TOKEN)}
+function nbaFilledCount(board){return Object.values((board&&board.squares)||{}).filter(s=>s&&s.name).length}
+function nbaQuarterWinner(board,qid){
+ const q=board&&board.quarters&&board.quarters[qid];
+ if(!q||q.top===''||q.top==null||q.side===''||q.side==null)return null;
+ const cell=nbaWinnerCell(q.top,q.side);if(!cell)return null;
+ const sq=(board.squares||{})[cell.key];
+ return{...cell,top:q.top,side:q.side,name:(sq&&sq.name)||'',tokens:NBA_QUARTER_TOKENS};}
+function nbaWinners(board){return NBA_QUARTERS.map(q=>({qid:q.id,label:q.label,winner:nbaQuarterWinner(board,q.id)}))}
+/*NBA-PURE-END*/
+function nbaUrl(c){return location.origin+location.pathname+'?game=nba&board='+c}
+function lastBoardCode(){try{return localStorage.getItem('nbaLast')||'';}catch(e){return '';}}
+function rememberLastBoard(c){try{localStorage.setItem('nbaLast',c);}catch(e){}}
+function clearLastBoard(c){try{if(!c||localStorage.getItem('nbaLast')===c)localStorage.removeItem('nbaLast');}catch(e){}}
+function nbaMyPending(){try{return JSON.parse(localStorage.getItem('nbaMyPending')||'{}')}catch(e){return{}}}
+function nbaSaveMyPending(o){try{localStorage.setItem('nbaMyPending',JSON.stringify(o))}catch(e){}}
+function nbaRememberMyPending(c,title){const o=nbaMyPending();o[c]={title:title||'NBA SQUARES',at:Date.now()};nbaSaveMyPending(o)}
+function nbaForgetMyPending(c){const o=nbaMyPending();delete o[c];nbaSaveMyPending(o)}
+function nbaPendingBoards(){return nbaListRows.filter(([,b])=>(b.meta.status||'approved')==='pending')
+ .sort((a,b)=>(a[1].meta.created||a[1].meta.updated||0)-(b[1].meta.created||b[1].meta.updated||0))}
+async function nbaApproveBoard(c){await db.ref('nbaSquares/'+c+'/meta').update({status:'approved',adminUid:uid,adminName:hrAdminName(),updated:Date.now()});
+ toast('✅ Board '+c+' approved');nbaNotifyBoard(c,'board-approved','🏀 Your NBA Squares board was approved by '+hrAdminName()+' — board is open')}
+async function nbaDenyBoard(c){if(!confirm('Deny board request '+c+'? It will be deleted.'))return;
+ await nbaNotifyBoard(c,'board-denied','🏀 Your NBA Squares board request was denied by '+hrAdminName());
+ await db.ref('nbaSquares/'+c).remove();clearLastBoard(c);toast('Board request '+c+' denied')}
+function nbaStartList(){if(nbaListRef)return;nbaListRef=db.ref('nbaSquares');nbaListRef.on('value',snap=>{nbaListLoaded=true;const all=snap.val()||{};
+ nbaListRows=Object.entries(all).filter(([,b])=>b&&b.meta).sort((a,b)=>(b[1].meta.updated||0)-(a[1].meta.updated||0));
+ nbaRenderAdminBox();nbaRenderBoardList();hrRenderAlert();},
+ ()=>{nbaListLoaded=true;const el=$('nba-boardList');if(el)el.innerHTML='<p class="small">Could not load the boards list — join by code above.</p>';hrRenderAlert();});}
+function nbaRenderResume(){
+ const el=$('nbaResumeBoard');if(!el)return;
+ const last=lastBoardCode();
+ if(!last){el.classList.add('hidden');el.innerHTML='';return}
+ const row=nbaListRows.find(([c])=>c===last);
+ if(nbaListLoaded&&!row){clearLastBoard(last);el.classList.add('hidden');el.innerHTML='';return}
+ let detail='',role='';
+ if(row){const b=row[1],pend=(b.meta.status||'approved')==='pending';
+  const scored=nbaWinners(b).filter(x=>x.winner).length;
+  detail=(pend?'⏳ waiting for '+hrAdminName()+' to approve'
+    :scored>=4?'🏆 finished — all 4 quarters scored'
+    :scored?'🏀 '+scored+' quarter(s) scored':'Board open')
+    +' · '+nbaFilledCount(b)+' / 100 squares';
+  const myName=(b.players&&uid&&b.players[uid]&&b.players[uid].name)||'';
+  role=(hrIsGlobalAdmin()||b.meta.adminUid===uid)?'👑 You\'re admin'
+    :'👀 Player'+(myName?' — '+myName:'');}
+ el.innerHTML='<div class="resume-kicker">↩ Pick up where you left off</div>'+
+  '<button id="nbaResumeBtn">↩ Back to board '+esc(last)+
+  (row&&row[1].meta.title?' — '+esc(row[1].meta.title):'')+
+  (detail?'<small>'+esc(detail)+'</small>':'')+
+  (role?'<small>'+esc(role)+'</small>':'')+'</button>'+
+  '<div class="resume-actions">'+
+  '<button id="nbaResumeChange">Choose another board ↓</button>'+
+  '<button id="nbaResumeDismiss">✕ Not this board</button></div>';
+ el.classList.remove('hidden');
+ $('nbaResumeBtn').onclick=()=>nbaOpenBoard(last);
+ $('nbaResumeDismiss').onclick=()=>{clearLastBoard(last);el.classList.add('hidden');el.innerHTML='';
+   toast('Resume cleared — pick any board below');};
+ $('nbaResumeChange').onclick=()=>{const list=$('nba-boardList');
+   if(list)list.scrollIntoView({behavior:'smooth',block:'start'});};
+}
+function nbaRenderBoardList(){nbaRenderResume();const el=$('nba-boardList');if(!el)return;
+ const rows=nbaListRows.filter(([,b])=>{const st=b.meta.status||'approved';
+  return st!=='pending'||hrIsGlobalAdmin()||b.meta.requestedBy===uid;});
+ el.innerHTML=rows.length?'<h3>Boards</h3>'+rows.map(([c,b])=>{const pend=(b.meta.status||'approved')==='pending';
+  const teams=[b.meta.topTeam,b.meta.sideTeam].filter(Boolean).join(' vs ');
+  return '<div class="player"><span><b>'+esc(b.meta.title||'NBA SQUARES')+'</b> · '+c+'<br><small>'+
+  (pend?'⏳ waiting for '+esc(hrAdminName())+' to approve · asked by '+esc(b.meta.requestedByName||'somebody')
+       :(teams?esc(teams)+' · ':'')+nbaFilledCount(b)+' / 100 squares · 4 squares = 1 token')+'</small></span><span>'+
+  (pend&&hrIsGlobalAdmin()?'<button class="green" data-nba-approve="'+c+'">✅ Approve</button> <button class="red" data-nba-deny="'+c+'">✕ Deny</button> ':'')+
+  '<button data-nba-join="'+c+'">'+(pend?'View':'Join')+'</button></span></div>'}).join('')
+  :'<p class="small">No boards yet.</p>';
+ el.querySelectorAll('[data-nba-join]').forEach(b=>b.onclick=()=>nbaOpenBoard(b.dataset.nbaJoin));
+ el.querySelectorAll('[data-nba-approve]').forEach(b=>b.onclick=()=>nbaApproveBoard(b.dataset.nbaApprove));
+ el.querySelectorAll('[data-nba-deny]').forEach(b=>b.onclick=()=>nbaDenyBoard(b.dataset.nbaDeny));}
+function nbaRenderAdminBox(){const box=$('nba-adminBox');if(!box)return;
+ const head=$('nba-createHead'),note=$('nba-createNote'),btn=$('nba-createBtn');
+ if(!hrAdminLoaded){
+  box.innerHTML=hrCachedAdmin?'<h2>👑 Admin: '+esc(hrCachedAdmin.name)+'</h2><p class="small">Loading…</p>'
+    :'<h2>👑 Loading admin…</h2><p class="small">Checking who runs the boards.</p>';
+  if(head)head.textContent='Start a board';if(btn)btn.textContent='Create board';
+  if(note)note.textContent='Loading…';return;}
+ if(!hrGlobalAdmin){
+  box.innerHTML='<h2>👑 Admin setup needed</h2><p class="small">No admin is set up yet. The admin claims it first at the top of the <b>Horserace</b> screen (name + private code) — after that, every new board needs their approval.</p>';
+  if(head)head.textContent='Start a board';if(btn)btn.textContent='Create board';
+  if(note)note.textContent='Set up the admin on the Horserace tab first — then boards can be created.';
+  return;}
+ if(hrIsGlobalAdmin()){
+  const pend=nbaPendingBoards().length;
+  box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+' <small>(this device)</small></h2>'+
+  (pend?'<p style="font-weight:900">⏳ '+pend+' board request(s) waiting for your approval — see Boards below.</p>'
+       :'<p class="small">New board requests pop up big on any screen for your approval. Nobody else can start a board.</p>');
+  if(head)head.textContent='Start a board (you are admin)';if(btn)btn.textContent='🏀 Create board';
+  if(note)note.textContent='Boards you create start right away. Everybody else\'s board waits for your approval.';
+  return;}
+ box.innerHTML='<h2>👑 Admin: '+esc(hrAdminName())+'</h2><p class="small">Every new board needs '+esc(hrAdminName())+'’s approval before it goes live.</p>'+
+ '<label>Your name <small>Only needed if you are taking over as admin</small><input id="nba-loginName" maxlength="30" placeholder="Your name"></label>'+
+ '<label>Admin code<input id="nba-loginCode" maxlength="12"></label>'+
+ '<button id="nba-loginBtn" class="ghost" style="width:100%">👑 Log in as admin / take over</button>';
+ $('nba-loginBtn').onclick=()=>hrAdminLogin($('nba-loginName').value,$('nba-loginCode').value);
+ if(head)head.textContent='Request a board';if(btn)btn.textContent='📩 Request board approval';
+ if(note)note.textContent='Your board goes to '+hrAdminName()+' for approval. You will see “waiting” until it is approved.';
+}
+$('nba-createBtn').onclick=async()=>{
+ if(!hrAdminLoaded)return toast('Loading admin — one second');
+ if(!hrGlobalAdmin)return toast('Set up the admin first — Horserace tab, top of the screen');
+ const creator=($('nba-creatorName').value.trim().slice(0,30))||(hrIsGlobalAdmin()?hrAdminName():'');
+ if(!creator)return toast('Type your name so '+hrAdminName()+' knows who is asking');
+ let cand=null;for(let i=0;i<8&&!cand;i++){const c=hrGenCode(4);const s=await db.ref('nbaSquares/'+c).once('value');if(!s.exists())cand=c}
+ if(!cand)return toast('Could not make a board code — try again');
+ const mine=hrIsGlobalAdmin();
+ const data={meta:{title:($('nba-titleIn').value.trim()||'NBA SQUARES').slice(0,40),
+  topTeam:$('nba-topTeamIn').value.trim().slice(0,30),sideTeam:$('nba-sideTeamIn').value.trim().slice(0,30),
+  status:mine?'approved':'pending',requestedBy:uid,requestedByName:creator,
+  adminUid:hrGlobalAdmin.uid,adminName:hrAdminName(),notifyEnabled:false,
+  created:Date.now(),updated:Date.now()},
+ squares:{},quarters:{},
+ players:{[uid]:{name:creator,paid:false,at:Date.now()}},watchers:{[uid]:true}};
+ try{await db.ref('nbaSquares/'+cand).set(data)}catch(e){return toast('Could not send the board request — try again')}
+ if(!mine){nbaRememberMyPending(cand,data.meta.title);
+  nbaNotifyBoard(cand,'board-request','🏀 '+creator+' asked to start an NBA Squares board — tap to approve or deny');}
+ nbaOpenBoard(cand);
+ toast(mine?'Board '+cand+' created — notifications off until you tap the button when the board is ready'
+           :'📩 Request sent — waiting for '+hrAdminName()+' to approve board '+cand)};
+$('nba-joinBtn').onclick=()=>{const c=hrNormCode($('nba-joinCode').value);if(c)nbaOpenBoard(c)};
+function nbaOpenBoard(c){nbaCode=c;nbaWatcherSet=false;nbaWasOpen=false;nbaStartSlogans();
+ $('nba-home').classList.add('hidden');$('nba-board').classList.remove('hidden');
+ history.replaceState(null,'','?game=nba&board='+c);
+ if(nbaRef)nbaRef.off();nbaRef=db.ref('nbaSquares/'+c);
+ nbaRef.on('value',snap=>{if(!snap.exists()){clearLastBoard(c);
+   toast(nbaWasOpen?'Board '+c+' was deleted by the admin':nbaWasPending?'Board request was denied by '+hrAdminName():'No board with code '+c);
+   nbaWasPending=false;nbaWasOpen=false;nbaGoHome();return}
+  nbaBoard=snap.val();nbaWasOpen=true;rememberLastBoard(c);
+  nbaIsAdmin=!!(nbaBoard.meta&&nbaBoard.meta.adminUid===uid);
+  if(!nbaWatcherSet){nbaWatcherSet=true;db.ref('nbaSquares/'+c+'/watchers/'+uid).set(true).catch(()=>{});}
+  nbaRender();maybeAskNotify();});}
+function nbaGoHome(){if(nbaRef){nbaRef.off();nbaRef=null;}nbaBoard=null;nbaCode=null;nbaWasOpen=false;
+ $('nba-board').classList.add('hidden');$('nba-home').classList.remove('hidden');
+ history.replaceState(null,'','?game=nba');nbaStartList();nbaRenderBoardList()}
+$('nba-homeBtn').onclick=nbaGoHome;
+function nbaAdminActive(){return (nbaIsAdmin||hrIsGlobalAdmin())&&!nbaViewAsPlayer}
+function nbaTouch(){if(nbaCode)db.ref('nbaSquares/'+nbaCode+'/meta/updated').set(Date.now()).catch(()=>{})}
+let nbaZoom=Math.min(1.6,Math.max(.5,parseFloat(localStorage.getItem('nbaZoom'))||1));
+function nbaApplyZoom(z){nbaZoom=Math.min(1.6,Math.max(.5,z));
+ try{localStorage.setItem('nbaZoom',nbaZoom);}catch(e){}
+ const pct=$('nba-zoomPct');if(pct)pct.textContent=Math.round(nbaZoom*100)+'%';
+ if(nbaBoard)nbaRenderGrid();}
+$('nba-zoomIn').onclick=()=>nbaApplyZoom(nbaZoom*1.15);
+$('nba-zoomOut').onclick=()=>nbaApplyZoom(nbaZoom/1.15);
+$('nba-zoomPct').onclick=()=>nbaApplyZoom(1);
+$('nba-zoomFit').onclick=()=>{const w=$('nba-gridWrap');if(!w)return;
+ nbaApplyZoom(Math.max(.5,Math.min(1.6,(w.clientWidth-4)/(58+10*56))));w.scrollLeft=0;
+ toast('Fit to screen — use + to zoom in')};
+function nbaRenderGrid(){
+ const grid=$('nba-grid');if(!grid||!nbaBoard)return;
+ const m=nbaBoard.meta||{},squares=nbaBoard.squares||{};
+ const winKeys={};nbaWinners(nbaBoard).forEach(x=>{if(x.winner)winKeys[x.winner.key]=(winKeys[x.winner.key]||[]).concat(x.label)});
+ const cell=Math.round(56*nbaZoom),head=Math.round(34*nbaZoom),headW=Math.round(58*nbaZoom);
+ const fs=Math.max(9,Math.round(12*nbaZoom));
+ let h='<tr><th class="corner" style="width:'+headW+'px;height:'+head+'px;font-size:'+Math.max(9,Math.round(10*nbaZoom))+'px;overflow-wrap:anywhere">'+
+   esc(m.sideTeam||'Side')+' ↓<br>'+esc(m.topTeam||'Top')+' →</th>'+
+   NBA_COLS.map(c=>'<th style="width:'+cell+'px;height:'+head+'px;font-size:'+Math.round(16*nbaZoom)+'px">'+c+'</th>').join('')+'</tr>';
+ NBA_ROWS.forEach(r=>{
+  h+='<tr><th style="width:'+headW+'px;height:'+cell+'px;font-size:'+Math.round(16*nbaZoom)+'px">'+r+'</th>';
+  NBA_COLS.forEach(c=>{const key=r+'_'+c,sq=squares[key];
+   const wins=winKeys[key];
+   h+='<td class="sq '+(sq&&sq.name?'filled '+(sq.paid?'paid':'unpaid'):'')+(wins?' win':'')+
+     '" data-nba-sq="'+key+'" title="'+esc(sq&&sq.name?sq.name+' — row '+r+', column '+c:'Row '+r+', column '+c+' — empty')+
+     '" style="width:'+cell+'px;height:'+cell+'px;font-size:'+fs+'px">'+
+     (sq&&sq.name?esc(sq.name):'')+
+     (wins?'<span class="qwin">🏆 '+esc(wins.join(' + '))+'</span>':'')+'</td>';});
+  h+='</tr>';});
+ grid.innerHTML=h;
+ grid.querySelectorAll('[data-nba-sq]').forEach(el=>el.onclick=()=>nbaSquareTap(el.dataset.nbaSq));
+}
+function nbaRender(){if(!nbaBoard)return;const m=nbaBoard.meta||{};
+ const pend=(m.status||'approved')==='pending';nbaWasPending=pend;
+ const filled=nbaFilledCount(nbaBoard);
+ const scored=nbaWinners(nbaBoard).filter(x=>x.winner).length;
+ $('nba-boardTitle').textContent=m.title||'NBA SQUARES';
+ $('nba-boardMeta').textContent='Board '+nbaCode+' · '+(m.topTeam||'Top team')+' across the top · '+(m.sideTeam||'Side team')+' down the side · 4 squares = 1 token · each quarter pays 5 tokens · 👑 Admin: '+hrAdminName()+(nbaAdminActive()?' (you)':'');
+ $('nba-potLbl').textContent=filled+' / 100 squares';
+ $('nba-statusLbl').textContent=pend?'⏳ Waiting for '+hrAdminName()+' to approve this board'
+  :scored>=4?'🏆 All 4 quarters scored — 20 tokens paid out'
+  :scored?'🏀 '+scored+' of 4 quarters scored'
+  :filled>=100?'🏀 Board full — 25 tokens in, 20 paid out, '+hrAdminName()+' keeps 5'
+  :'Board open — '+(100-filled)+' squares left';
+ $('nba-pendingBox').innerHTML=!pend?'':'<div class="card" style="background:#fef9c3;text-align:center"><p style="margin:4px"><b>'+esc(m.requestedByName||'Somebody')+'</b> asked for this board. It goes live when <b>'+esc(hrAdminName())+'</b> approves it.</p>'+
+  (hrIsGlobalAdmin()?'<div class="row"><button id="nba-approveBtn" class="green">✅ Approve board</button><button id="nba-denyBtn" class="red">✕ Deny</button></div>'
+   :m.requestedBy===uid?'<p class="small">Hang tight — this screen updates by itself when '+esc(hrAdminName())+' approves.</p><button id="nba-cancelReqBtn" class="ghost">Cancel my request</button>'
+   :'<p class="small">Only '+esc(hrAdminName())+' can approve it.</p>')+'</div>';
+ if($('nba-approveBtn'))$('nba-approveBtn').onclick=()=>nbaApproveBoard(nbaCode);
+ if($('nba-denyBtn'))$('nba-denyBtn').onclick=()=>nbaDenyBoard(nbaCode);
+ if($('nba-cancelReqBtn'))$('nba-cancelReqBtn').onclick=async()=>{nbaWasPending=false;nbaForgetMyPending(nbaCode);clearLastBoard(nbaCode);await db.ref('nbaSquares/'+nbaCode).remove();nbaGoHome()};
+ $('nba-gridHelp').textContent=pend?'Waiting on approval — the board opens when '+hrAdminName()+' approves.'
+  :nbaAdminActive()?'Admin: tap a square to put a name on it, mark paid, or clear it. Full board: 25 tokens in, 5 tokens a quarter paid out, you keep 5.'
+  :'Put your name on the board below — '+hrAdminName()+' puts names on squares and marks paid. The last digit of each score picks the winning square.';
+ nbaApplyZoom(nbaZoom);
+ /* Quarter score entry: admin types both scores, winner square lights up. */
+ $('nba-scoreHelp').textContent='Winner = last digit of the '+(m.topTeam||'top team')+' score across the top, last digit of the '+(m.sideTeam||'side team')+' score down the side. Each quarter pays 5 tokens.';
+ $('nba-quarters').innerHTML=NBA_QUARTERS.map(q=>{const v=(nbaBoard.quarters||{})[q.id]||{};
+  return '<div class="qrow"><b>'+q.label+'</b>'+
+   '<label>'+esc(m.topTeam||'Top team')+' score<input id="nba-'+q.id+'-top" inputmode="numeric" type="number" min="0" max="999" value="'+esc(v.top==null?'':v.top)+'" '+(nbaAdminActive()&&!pend?'':'disabled')+'></label>'+
+   '<label>'+esc(m.sideTeam||'Side team')+' score<input id="nba-'+q.id+'-side" inputmode="numeric" type="number" min="0" max="999" value="'+esc(v.side==null?'':v.side)+'" '+(nbaAdminActive()&&!pend?'':'disabled')+'></label></div>'}).join('')+
+  (nbaAdminActive()&&!pend?'<div class="row"><button id="nba-saveScoresBtn" class="green">Save quarter scores</button><button id="nba-clearScoresBtn" class="ghost">Clear scores</button></div>':'');
+ if($('nba-saveScoresBtn'))$('nba-saveScoresBtn').onclick=nbaSaveScores;
+ if($('nba-clearScoresBtn'))$('nba-clearScoresBtn').onclick=async()=>{
+  if(!confirm('Clear all quarter scores? Squares and players stay.'))return;
+  await db.ref('nbaSquares/'+nbaCode+'/quarters').set({});nbaTouch();toast('Quarter scores cleared')};
+ $('nba-winners').innerHTML=nbaWinners(nbaBoard).map(x=>{
+  if(!x.winner)return '<div class="winrow"><span><b>'+x.label+'</b></span><span class="small">no score yet</span></div>';
+  const w=x.winner;
+  return '<div class="winrow"><span><b>'+x.label+'</b> — '+esc(m.topTeam||'Top')+' '+esc(w.top)+' · '+esc(m.sideTeam||'Side')+' '+esc(w.side)+
+   ' <small>(row '+w.row+', column '+w.col+')</small></span>'+
+   (w.name?'<span>🏆 <b>'+esc(w.name)+'</b> — 5 tokens</span>'
+          :'<span>🏆 nobody on that square — '+esc(hrAdminName())+' keeps those 5 tokens</span>')+'</div>'}).join('');
+ const players=Object.entries(nbaBoard.players||{});
+ const sqCount={};Object.values(nbaBoard.squares||{}).forEach(s=>{if(s&&s.name)sqCount[s.name]=(sqCount[s.name]||0)+1});
+ $('nba-players').innerHTML=players.length?players.map(([puid,p])=>{const n=sqCount[p.name]||0;
+  return '<div class="player"><span><b>'+esc(p.name)+'</b> <small>'+n+' square(s) · '+nbaTokensForSquares(n)+' token(s)</small></span>'+
+  (nbaAdminActive()?'<span><button class="ghost" data-nba-paid="'+puid+'">'+(p.paid?'Paid ✓':'Not paid')+'</button> <button class="ghost" data-nba-delp="'+puid+'">✕</button></span>'
+   :'<span class="pill '+(p.paid?'paid':'unpaid')+'">'+(p.paid?'paid':'not paid')+'</span>')+'</div>'}).join('')
+  :'<p class="small">No names yet.</p>';
+ document.querySelectorAll('[data-nba-paid]').forEach(b=>b.onclick=async()=>{const puid=b.dataset.nbaPaid;const p=nbaBoard.players[puid];
+  await db.ref('nbaSquares/'+nbaCode+'/players/'+puid+'/paid').set(!p.paid);
+  const ups={};Object.entries(nbaBoard.squares||{}).forEach(([k,s])=>{if(s.name===p.name)ups['squares/'+k+'/paid']=!p.paid});
+  if(Object.keys(ups).length)await db.ref('nbaSquares/'+nbaCode).update(ups);nbaTouch()});
+ document.querySelectorAll('[data-nba-delp]').forEach(b=>b.onclick=()=>{db.ref('nbaSquares/'+nbaCode+'/players/'+b.dataset.nbaDelp).remove();nbaTouch()});
+ $('nba-adminTools').classList.toggle('hidden',!nbaAdminActive());
+ $('nba-adminBoardBtns').classList.toggle('hidden',!nbaAdminActive()||pend);
+ $('nba-adminToolsHead').textContent='Admin — '+hrAdminName();
+ $('nba-notifyBtn').classList.toggle('hidden',!nbaAdminActive()||pend);
+ const on=m.notifyEnabled!==false;$('nba-notifyBtn').className=on?'nbaNotify-on':'nbaNotify-off';
+ $('nba-notifyBtn').innerHTML=on?'✅ Notifications ON<small>Players buzz on board updates — tap to turn off</small>':'❌ Notifications OFF — tap when board is ready<small>Nobody gets buzzed while you fill the board</small>';
+ $('nba-roleBtn').textContent=(nbaIsAdmin||hrIsGlobalAdmin())?(nbaViewAsPlayer?'👑 Back to admin controls':'👀 View as player'):'👑 Log in as admin ('+hrAdminName()+')';
+ const mine=nbaBoard.players&&nbaBoard.players[uid];
+ if(mine&&document.activeElement!==$('nba-myName'))$('nba-myName').value=mine.name;
+}
+async function nbaSaveScores(){
+ const quarters={};let bad=false;
+ NBA_QUARTERS.forEach(q=>{const top=$('nba-'+q.id+'-top').value.trim(),side=$('nba-'+q.id+'-side').value.trim();
+  if(top===''&&side==='')return;
+  if(top===''||side===''||nbaLastDigit(top)===null||nbaLastDigit(side)===null){bad=true;return}
+  quarters[q.id]={top:parseInt(top,10),side:parseInt(side,10)};});
+ if(bad)return toast('Each quarter needs BOTH scores, or leave both blank');
+ await db.ref('nbaSquares/'+nbaCode+'/quarters').set(quarters);nbaTouch();
+ const wins=nbaWinners({...nbaBoard,quarters}).filter(x=>x.winner);
+ toast(wins.length?'🏀 Scores saved — '+wins.map(x=>x.label+': '+(x.winner.name||'nobody')).join(' · '):'Scores saved');
+ if(wins.length)nbaNotifyBoard(nbaCode,'board-update','🏀 Quarter scores are in — '+wins.map(x=>x.label+' winner '+(x.winner.name||'nobody')+' (5 tokens)').join(' · '));
+}
+function nbaSquareTap(key){
+ const sq=(nbaBoard.squares||{})[key];const[row,col]=key.split('_');
+ if(!nbaAdminActive()){toast(sq&&sq.name?sq.name+' has row '+row+', column '+col:'Row '+row+', column '+col+' is empty — put your name below, admin fills squares');return}
+ const names=[...new Set(Object.values(nbaBoard.players||{}).map(p=>p.name))];
+ panel('<h3>Square — row '+esc(row)+', column '+esc(col)+'</h3>'+
+ (sq&&sq.name?'<p><b>'+esc(sq.name)+'</b> — '+(sq.paid?'paid':'not paid')+'</p>':'<p>Empty square</p>')+
+ '<label class="field">Player name<input id="nbaSqName" list="nbaNames" value="'+esc(sq&&sq.name||'')+'"><datalist id="nbaNames">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
+ '<p class="small">4 squares = 1 token. Each quarter pays 5 tokens.</p>'+
+ '<div class="row"><button id="nbaSqSave" class="green">Save square</button>'+
+ (sq&&sq.name?'<button id="nbaSqPaid" class="ghost">'+(sq.paid?'Mark not paid':'Mark paid')+'</button><button id="nbaSqClear" class="red">Clear</button>':'')+
+ '<button id="nbaSqCancel" class="ghost">Cancel</button></div>');
+ $('nbaSqCancel').onclick=()=>$('panel').classList.add('hidden');
+ $('nbaSqSave').onclick=async()=>{const name=$('nbaSqName').value.trim().slice(0,30);if(!name)return toast('Type a name');
+  const player=Object.values(nbaBoard.players||{}).find(p=>p.name===name);
+  await db.ref('nbaSquares/'+nbaCode+'/squares/'+key).set({name,paid:!!(sq&&sq.name===name?sq.paid:player&&player.paid)});
+  nbaTouch();$('panel').classList.add('hidden')};
+ if(sq&&sq.name){
+  $('nbaSqPaid').onclick=async()=>{await db.ref('nbaSquares/'+nbaCode+'/squares/'+key+'/paid').set(!sq.paid);nbaTouch();$('panel').classList.add('hidden')};
+  $('nbaSqClear').onclick=async()=>{await db.ref('nbaSquares/'+nbaCode+'/squares/'+key).remove();nbaTouch();$('panel').classList.add('hidden')};}
+}
+$('nba-saveNameBtn').onclick=async()=>{const name=$('nba-myName').value.trim().slice(0,30);if(!name)return toast('Type your name');
+ if((nbaBoard.meta.status||'approved')==='pending')return toast('Waiting for approval first');
+ const old=nbaBoard.players&&nbaBoard.players[uid];
+ await db.ref('nbaSquares/'+nbaCode+'/players/'+uid).set({name,paid:!!(old&&old.paid),at:Date.now()});
+ nbaTouch();toast('You are on the board, '+name);nbaNotifyBoard(nbaCode,'player-joined')};
+$('nba-addPlayerBtn').onclick=async()=>{const name=$('nba-addPlayerIn').value.trim().slice(0,30);if(!name)return;
+ await db.ref('nbaSquares/'+nbaCode+'/players/'+hrGenCode(8).toLowerCase()).set({name,paid:false,at:Date.now()});
+ $('nba-addPlayerIn').value='';nbaTouch()};
+$('nba-newBoardBtn').onclick=async()=>{if(!confirm('New board? Squares and quarter scores clear, players stay.'))return;
+ await db.ref('nbaSquares/'+nbaCode).update({squares:{},quarters:{},'meta/notifyEnabled':false,'meta/updated':Date.now()});
+ toast('New board — notifications off while you fill it')};
+$('nba-teamsBtn').onclick=()=>{const m=nbaBoard.meta||{};
+ panel('<h3>🏀 Board name &amp; teams</h3>'+
+ '<label class="field">Board name<input id="nbaEditTitle" maxlength="40" value="'+esc(m.title||'NBA SQUARES')+'"></label>'+
+ '<label class="field">Team across the top<input id="nbaEditTop" maxlength="30" value="'+esc(m.topTeam||'')+'"></label>'+
+ '<label class="field">Team down the side<input id="nbaEditSide" maxlength="30" value="'+esc(m.sideTeam||'')+'"></label>'+
+ '<div class="row"><button id="nbaEditSave" class="green">Save</button><button id="nbaEditCancel" class="ghost">Cancel</button></div>');
+ $('nbaEditCancel').onclick=()=>$('panel').classList.add('hidden');
+ $('nbaEditSave').onclick=async()=>{await db.ref('nbaSquares/'+nbaCode+'/meta').update({
+   title:($('nbaEditTitle').value.trim()||'NBA SQUARES').slice(0,40),
+   topTeam:$('nbaEditTop').value.trim().slice(0,30),sideTeam:$('nbaEditSide').value.trim().slice(0,30),
+   updated:Date.now()});$('panel').classList.add('hidden');toast('Board saved')};}
+$('nba-notifyBtn').onclick=async()=>{const on=nbaBoard.meta.notifyEnabled!==false;
+ await db.ref('nbaSquares/'+nbaCode+'/meta/notifyEnabled').set(!on);
+ const back=await db.ref('nbaSquares/'+nbaCode+'/meta/notifyEnabled').get();
+ if(back.val()===on)return toast('Not saved — try again');
+ if(!on){toast('🔔 Notifications ON');nbaNotifyBoard(nbaCode,'board-update','🏀 Board is ready — 100 squares, 4 squares = 1 token, each quarter pays 5 tokens')}
+ else toast('🔕 Notifications OFF')};
+$('nba-shareBtn').onclick=async()=>{const url=nbaUrl(nbaCode);
+ try{await navigator.clipboard.writeText(url);toast('Link copied: '+url)}
+ catch(e){panel('<h3>Share link</h3><p style="word-break:break-all">'+esc(url)+'</p><button onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Done</button>')}};
+$('nba-adminCodeBtn').onclick=()=>{panel('<h3>👑 Admin — '+esc(hrAdminName())+'</h3><p>Admin code (only shown on the admin device):</p><p style="font-size:24px;font-weight:900">'+esc(hrAdminCode||'(loading…)')+'</p><label class="field">Admin display name<input id="nbaNewAdminName" maxlength="30" value="'+esc(hrAdminName())+'"></label><label class="field">New code <small>Blank = keep current code</small><input id="nbaNewAdminCode" placeholder="New code"></label><p class="small"><b>Transfer:</b> give the code to the next admin; they log in with their own name and the code, and approval power + the name shown move to them.</p><div class="row"><button id="nbaSaveAdminCode" class="green">Save</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+ $('nbaSaveAdminCode').onclick=async()=>{const name=$('nbaNewAdminName').value.trim().slice(0,30);const v=hrNormCode($('nbaNewAdminCode').value);
+  if(!name)return toast('Type a name');if(v&&v.length<4)return toast('4+ characters');
+  await db.ref('horseraceAdmin/current').update({name,updated:Date.now()});
+  if(v){await db.ref('horseraceAdmin/secret').set({passCode:v});hrAdminCode=v}
+  $('panel').classList.add('hidden');toast('👑 Admin saved — '+name)}};
+$('nba-deleteBtn').onclick=async()=>{if(!confirm('Delete board '+nbaCode+' for everybody?'))return;
+ clearLastBoard(nbaCode);await db.ref('nbaSquares/'+nbaCode).remove();nbaGoHome()};
+$('nba-roleBtn').onclick=()=>{if(nbaIsAdmin||hrIsGlobalAdmin()){nbaViewAsPlayer=!nbaViewAsPlayer;nbaRender();return}
+ panel('<h3>👑 Admin login</h3><p class="small">Current admin: <b>'+esc(hrAdminName())+'</b>. '+esc(hrAdminName())+' gives you the code. Type <b>your</b> name and the code — you become admin, the name shown everywhere becomes yours, and their device stops being admin.</p><label class="field">Your name <small>Only needed if you are taking over as admin</small><input id="nbaPassName" placeholder="Your name" maxlength="30"></label><label class="field">Admin code<input id="nbaPassIn" placeholder="Admin code"></label><div class="row"><button id="nbaPassGo" class="green">Log in as admin</button><button class="ghost" onclick="document.getElementById(\'panel\').classList.add(\'hidden\')">Cancel</button></div>');
+ $('nbaPassGo').onclick=()=>hrAdminLogin($('nbaPassName').value,$('nbaPassIn').value)};
+async function nbaNotifyBoard(c,type,message){if(!c)return;
+ try{await fetch('/api/nba-notify',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({board:c,fromUid:uid,type,message})})}catch(e){}}
+$('nba-myPushBtn').onclick=()=>pushEnable();$('nba-myPushBtn2').onclick=()=>pushEnable();
+const NBA_SLOGANS=['Scared money don’t make money!','Try your luck for just 1 token!','Bro… do you even like basketball?','Just a little game of chance.','Each quarter pays 5 tokens!'];
+let nbaSloganTimer=null,nbaSloganIdx=Math.floor(Math.random()*NBA_SLOGANS.length);
+function nbaRotateSlogan(){const el=$('nbaSlogan');if(!el)return;el.style.opacity=0;
+ setTimeout(()=>{nbaSloganIdx=(nbaSloganIdx+1+Math.floor(Math.random()*(NBA_SLOGANS.length-1)))%NBA_SLOGANS.length;
+ el.textContent=NBA_SLOGANS[nbaSloganIdx];el.style.opacity=1;},450);}
+function nbaStartSlogans(){const el=$('nbaSlogan');if(el)el.textContent=NBA_SLOGANS[nbaSloganIdx];
+ if(nbaSloganTimer)clearInterval(nbaSloganTimer);nbaSloganTimer=setInterval(nbaRotateSlogan,12000);}
+function nbaInit(boardCode){nbaStartSlogans();
+ if(boardCode)nbaOpenBoard(boardCode);
+ else{$('nba-home').classList.remove('hidden');$('nba-board').classList.add('hidden');
+  nbaStartList();nbaRenderAdminBox();nbaRenderBoardList();maybeAskNotify();}}
+function nbaHide(){if(nbaRef){nbaRef.off();nbaRef=null;}
+ /* admin + board-list listeners stay on: approval pop-up works on any screen */}
+
+/* Game switcher: NFL Pool <-> Horserace <-> NBA Squares, same app/link.
+   ?game=horserace&race=CODE lands in Horserace, ?game=nba&board=CODE in
+   NBA Squares; ?pool=CODE stays NFL Pool exactly as before. */
 let currentGame='nfl';
-function switchGame(game,raceCode){
+function switchGame(game,codeArg){
   currentGame=game;
   $('switchNfl').classList.toggle('sel',game==='nfl');
   $('switchHr').classList.toggle('sel',game==='horserace');
+  $('switchNba').classList.toggle('sel',game==='nba');
   $('panel').classList.add('hidden');
-  if(game==='horserace'){
+  const poolChrome=['home','wrap','cardLegend','notifyBar','myPushBar','bar','zoomCtl','myNameBtn','homeBtn','shareBtn','adminBtn','poolPendingBar'];
+  if(game==='horserace'||game==='nba'){
     if(poolRef){poolRef.off();poolRef=null;} stopPoolList();
-    ['home','wrap','cardLegend','notifyBar','myPushBar','bar','zoomCtl','myNameBtn','homeBtn','shareBtn','adminBtn','poolPendingBar'].forEach(id=>$(id).classList.add('hidden'));
-    $('title').textContent='🏇 Horserace';$('subtitle').textContent='13 horses · 1 token each · winner 9, house 4 · '+BUILD;$('role').textContent='';
-    $('hrView').classList.remove('hidden');
-    if(!raceCode)history.replaceState(null,'','?game=horserace');
-    hrInit(raceCode||null);
+    poolChrome.forEach(id=>$(id).classList.add('hidden'));
+    $('role').textContent='';
+    if(game==='horserace'){
+      nbaHide();$('nbaView').classList.add('hidden');
+      $('title').textContent='🏇 Horserace';$('subtitle').textContent='13 horses · 1 token each · winner 9, house 4 · '+BUILD;
+      $('hrView').classList.remove('hidden');
+      if(!codeArg)history.replaceState(null,'','?game=horserace');
+      hrInit(codeArg||null);
+    }else{
+      hrHide();$('hrView').classList.add('hidden');
+      $('title').textContent='🏀 NBA Squares';$('subtitle').textContent='100 squares · 4 squares = 1 token · each quarter pays 5 · '+BUILD;
+      $('nbaView').classList.remove('hidden');
+      if(!codeArg)history.replaceState(null,'','?game=nba');
+      nbaInit(codeArg||null);
+    }
   }else{
     hrHide();$('hrView').classList.add('hidden');
+    nbaHide();$('nbaView').classList.add('hidden');
     $('title').textContent='🏈 NFL Pool';$('subtitle').textContent=BUILD;$('role').textContent='';
     history.replaceState(null,'',location.pathname);
     goHome();
@@ -2042,4 +2541,5 @@ function switchGame(game,raceCode){
 }
 $('switchNfl').onclick=()=>{if(currentGame!=='nfl')switchGame('nfl');};
 $('switchHr').onclick=()=>{if(currentGame!=='horserace')switchGame('horserace');};
+$('switchNba').onclick=()=>{if(currentGame!=='nba')switchGame('nba');};
 </script></body></html>
